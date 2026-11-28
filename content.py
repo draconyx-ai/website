@@ -476,7 +476,12 @@ FEATURE_GROUPS = [
         ('Shapes and named axes in the type', "A tensor's dtype, axis names and sizes belong to its type, so a tensor passed where a signature declares another shape fails at compile time, before any array is allocated.", 'ships'),
         ('grad and vmap as typed function transforms', 'Autodiff and auto-batching are plain functions over functions, and `drx tune` and `drx bench` search, measure and pin a schedule.', 'partial'),
         ('`jit`: captured and fused array code', '`jit` is a function transform in the same family as `grad` and `vmap`: it captures a computation as a lazy array graph and fuses it, and it composes with both.', 'specified'),
-        ('Hygienic, typed dialects (macros, elab, comptime)', 'Dialects extend the syntax with Racket-grade hygiene and type-directed elaboration, without textual macros.', 'ships'),
+        ('`comptime`: a call the build runs', "The word `comptime` before a call makes the build run it, with all it calls, "
+         "and the word stands nowhere else. A comptime call can give a value, a type, a type's fields, a function's "
+         "parameters or new declarations, each checked as if it were written. Inside one, types, functions and modules "
+         "are values that std's `reflect` describes, and code can be read but never built, so there are no macros. A "
+         "library can check an SQL query written as a text with holes while the program builds, as SQLx does for Rust.",
+         'specified'),
     ]),
 ]
 
