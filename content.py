@@ -178,21 +178,23 @@ REASONS = [
     },
     {
         "id": "tainted",
-        "state": "ships",
+        "state": "partial",
         "title": "Prompt injection meets the type checker.",
         "body": [
-            "`tainted` is a type qualifier. Model completions, console input, network reads and process "
-            "arguments are born tainted at their standard-library signatures. A tainted value where a plain "
-            "type is expected is compile error AX1022, and every parameter that steers what the program does "
-            "is such a position: a prompt's instruction, SQL identifiers, the folder a file system is narrowed to.",
-            "The only way out is `validate`, into a refinement type: the same type with a named rule, as in "
+            "`Tainted<T>` is a type of the standard library. Model completions, console input, network reads and "
+            "process arguments are `Tainted` at their standard-library signatures, and nothing becomes `Tainted` "
+            "on its own: the program marks its own text with `taint`. A `Tainted` value where a plain type is "
+            "expected is compile error AX1001, as any value of the wrong type is, and every parameter that steers "
+            "what the program does is such a position: a prompt's instruction, SQL identifiers, the folder a file "
+            "system is narrowed to.",
+            "Code outside the standard library cannot open a `Tainted`, so the only way out is `validate`, into a refinement type: the same type with a named rule, as in "
             "`type Email extend String when email_is_valid`. So every place untrusted text becomes trusted is one call you "
             "can grep for. How it checks the value is under Safety and effects, in the `validate` card.",
         ],
-        "ships": "Ships today: AX1022 at every argument, field, return, binding and collection element; taint "
-                 "through field projection, type arguments such as `List<tainted String>`, and string interpolation; "
-                 "the prompt-instruction barrier; a tainted path given to `scope_to`; and tainted output from started "
-                 "programs and from `sandboxed` and `isolated` foreign calls.",
+        "ships": "Ships today: the sources marked untrusted, including started programs and `sandboxed` and `isolated` "
+                 "foreign calls; the check at every argument, field, return, binding and collection element; the "
+                 "prompt-instruction barrier; and `validate` as the way out. Not built yet: `Tainted<T>` and "
+                 "`Secret<T>` as types of the standard library, `taint` and `keep_secret`, and AX1001 as the report.",
         "unlike": "Python, Go and Rust treat model output as a plain string. A newtype can imitate "
                   "a taint marker by convention, but the standard library never marks its sources and nothing "
                   "makes code go through the check. Python's `LiteralString` and Java's Error Prone "
@@ -203,16 +205,16 @@ REASONS = [
 
     * email: the email, as received
 \"\"\"
-hijacked(email: tainted String) -> Prompt:
-    prompt(instruction = email, data = [])  // AX1022: `instruction` is an unmarked String
+hijacked(email: Tainted<String>) -> Prompt:
+    prompt(instruction = email, data = [])  // AX1001: expected String, found Tainted<String>
 
 \"\"\" Builds a prompt that asks for a summary, with the email kept as data.
 
     * email: the email to summarize
 \"\"\"
-summarize(take email: tainted String) -> Prompt:
+summarize(take email: Tainted<String>) -> Prompt:
     prompt(instruction = "Summarize the message.", data = [take email])""",
-                   "The tainted email as the instruction is compile error AX1022; kept as data, it is allowed."),
+                   "The `Tainted` email as the instruction is compile error AX1001; kept as data, it is allowed."),
         "cites": ["12-services-di-permissions:599-658"],
     },
     {
@@ -465,8 +467,8 @@ FEATURE_GROUPS = [
         ('Unikernel and WebAssembly targets', 'The same source targets a unikernel that needs no OS underneath, or a WebAssembly module.', 'specified'),
     ]),
     ('Safety and effects', [
-        ('`tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls are born `tainted`. Passing one to an unmarked parameter, or to a prompt's instruction slot, is compile error AX1022.", 'ships'),
-        ('`validate`: the way out of `tainted` is a check', "`validate` lets tainted input into a refinement type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'specified'),
+        ('`Tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls give a `Tainted` value, and the program's own text becomes one only through `taint`. Passing one to a plain parameter, or to a prompt's instruction slot, is compile error AX1001.", 'partial'),
+        ('`validate`: the way out of `Tainted` is a check', "`validate` lets a `Tainted` value into a refinement type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'specified'),
         ('`trust` blocks: unsafe code, held to seven powers', "Draconyx has no `unsafe`. `trust` unlocks exactly seven operations the compiler cannot check, such as calling a trusted function, making a raw pointer or reading through one with `@pointer`, and nothing else: inside a `trust:` block, ownership and borrow checks still run. `drx audit trust` lists every trusted block with its module, location and code hash, and the doc of the function around it says what it vouches for.", 'ships'),
         ('With blocks: one keyword for receiver, destructuring and scoped release', "One `with` covers Python's context managers, Rust's RAII and multi-value destructuring, even at the end of a pipeline.", 'ships'),
     ]),

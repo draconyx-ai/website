@@ -89,7 +89,7 @@ def quote(text):
 
 
 # The language's keywords in the ruled syntax (no def or let; concepts; take; comments start with //).
-KEYWORDS = {"concept", "law", "checked", "example", "take", "borrow", "clone", "tainted", "endorse", "trust", "match",
+KEYWORDS = {"concept", "law", "checked", "example", "take", "borrow", "clone", "endorse", "trust", "match",
             "type", "any", "if", "else", "for", "in", "return", "when", "otherwise", "fail", "use", "yield", "super", "extend", "const", "proven"}
 # A Draconyx line in pieces: a closed """ text (a one-line doc), a """ left open to the end of the line (a doc that
 # goes on below, down to the line holding the closing """), a "string", or a // comment to the end of the line.

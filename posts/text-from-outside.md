@@ -1,7 +1,7 @@
 ---
 title: "Checked, not trusted: how Draconyx handles text from outside"
 date: 2026-11-18
-summary: "In Java, C++ and Rust, text from the command line, the network or a model has the same type as text the program wrote. Draconyx marks it tainted at its source and lets it in only through a check the program writes, which reports every problem at once."
+summary: "In Java, C++ and Rust, text from the command line, the network or a model has the same type as text the program wrote. Draconyx gives it a type of its own, Tainted, at its source and lets it out only through a check the program writes, which reports every problem at once."
 tags: design, security, types
 draft: false
 ---
@@ -22,31 +22,33 @@ itself? And can a writer let it through without checking it?
 
 ## Where untrusted text comes from
 
-In Draconyx six channels are born `tainted`, with nothing for the programmer to annotate:
+In Draconyx six channels give a `Tainted` value, with nothing for the programmer to annotate:
 
-- Model output: a completion's text is a `tainted String`.
-- User input: the console's `read_line` and `read_all` read a `tainted String`.
-- Network reads: `read` on a connection reads `tainted Bytes`.
-- The command line: `main`'s parameter `args` is a `List<tainted String>`.
-- Foreign code: what a `sandboxed` or `isolated` foreign call returns. A sandbox limits what a library can break,
-  not what it can answer.
-- Other programs: what a program started by this one prints is `tainted`.
+- Model output: a completion's text is a `Tainted<String>`.
+- User input: the console's `read_line` and `read_all` give a `Tainted<String>`.
+- Network reads: `read` on a connection gives `Tainted<Bytes>`.
+- The command line: `main`'s parameter `args` is a `List<Tainted<String>>`.
+- Foreign code: what a `sandboxed` or `isolated` foreign call returns, such as a `Tainted<Int>`. A sandbox limits
+  what a library can break, not what it can answer.
+- Other programs: what a program started by this one prints is `Tainted`.
 
 Files and environment variables are not on the list: their text comes back plain.
 
 ## What the compiler does, and what it does not
 
-`tainted String` is a different type from `String`. A `String` goes into a `tainted String` position freely, but a
-tainted value where a plain type is expected is a compile error, AX1022, at every argument, field, return, binding
-and collection element. The marker spreads: a string interpolated from a tainted part is tainted, and so is `x == 3`
-over a tainted `x`. The parameters that steer a program are plain, such as an SQL
-identifier, a process's arguments and a prompt's instruction. A prompt's data takes tainted text, so an email is
-AX1022 as the instruction and fine as the data.
+`Tainted<T>` is a type of the standard library, and `Tainted<String>` is a different type from `String`. Nothing
+turns a value into one on its own: text the program wrote becomes a `Tainted<String>` only when the program says so,
+with `taint("Dune")`. A `Tainted<String>` where a plain type is expected is a compile error, AX1001, the same error
+as for any value of the wrong type, at every argument, field, return, binding and collection element. The parameters
+that steer a program are plain, such as an SQL identifier, a process's arguments and a prompt's instruction. A
+prompt's data takes `Tainted` text, so an email is AX1001 as the instruction and fine as the data.
 
-The marker is part of the type, so it costs nothing at run time. The compiler never looks inside the text: it does
-not guess whether an email is an attack, and it cannot make a model respect the line between instruction and data.
-Its guarantee is about where text flows: a program may still branch on tainted text, and an `if` over a tainted
-`Bool` lets one bit through.
+Code outside the standard library cannot open a `Tainted`: the value inside sits in a field whose type only the
+standard library sees, so no field read and no hand-built `Tainted` gets around the check. The standard library's
+operators keep the mark: `cost + cost * 30 / 100` over a `Tainted<Int>` is still a `Tainted<Int>`.
+
+The compiler never looks inside the text: it does not guess whether an email is an attack, and it cannot make a
+model respect the line between instruction and data. Its guarantee is about where text flows, not what it says.
 
 ## One program in three steps
 
@@ -85,32 +87,29 @@ use console.print
 greet(name: String) -> String:
     "Hello, {name}"
 
-main(args: List<tainted String>) -> None:
-    typed = clone args[0]
-    print(greet(typed))
+main(args: List<Tainted<String>>) -> None:
+    print(greet(args[0]))
 ```
 
-`typed` is a `tainted String`, and `greet` asks for a `String`, so drx refuses to build the program:
+`args[0]` is a `Tainted<String>`, and `greet` asks for a `String`, so drx refuses to build the program:
 
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check greet
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/main.ax, line 14</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/main.ax, line 13</span>
 <span></span>
-    <span style="color:#5fafff">print</span>(<span style="color:#5fafff">greet</span>(<span style="color:#afd7ff">typed</span>))
-                <span style="color:#cd3131">^^^^^</span>
+    <span style="color:#5fafff">print</span>(<span style="color:#5fafff">greet</span>(<span style="color:#afd7ff">args</span>[0]))
+                <span style="color:#cd3131">^^^^^^^</span>
 <span></span>
-<span style="color:#afd7ff">typed</span> is a <span style="color:#d787d7">tainted</span> <span style="color:#5fd7d7">String</span>, but the parameter <span style="color:#afd7ff">name</span> of
-<span style="color:#afd7ff">greet</span> takes a plain <span style="color:#5fd7d7">String</span>.
+Type mismatch: expected <span style="color:#5fd7d7">String</span>, found <span style="color:#5fd7d7">Tainted</span>&lt;<span style="color:#5fd7d7">String</span>&gt;.
 <span></span>
-<span style="color:#afd7ff">typed</span> came from the command line, which this program does
-not control. A <span style="color:#5fd7d7">String</span> can become a <span style="color:#d787d7">tainted</span> <span style="color:#5fd7d7">String</span>, but
-never the other way round.
+The type of this value is not the type expected where it stands.
+The message names both.
 <span></span>
 Check the text with <span style="color:#afd7ff">validate</span> into a refinement type, and pass
-the value it gives. Or mark <span style="color:#afd7ff">name</span> as a <span style="color:#d787d7">tainted</span> <span style="color:#5fd7d7">String</span>, to
+the value it gives. Or give <span style="color:#afd7ff">name</span> the type <span style="color:#5fd7d7">Tainted</span>&lt;<span style="color:#5fd7d7">String</span>&gt;, to
 carry the mark one step further.
 <span></span>
-<span style="color:#8a8a8a">(AX1022. For more, run: drx explain AX1022)</span></span><span></span>
+<span style="color:#8a8a8a">(AX1001. For more, run: drx explain AX1001)</span></span><span></span>
 <span></span>
 <span style="color:#cd3131;font-weight:700">1 error</span> in 1 file. The package was not built.</code></pre>
 
@@ -138,13 +137,12 @@ type SafeName extend String when safe_name_is_valid
 greet(name: String) -> String:
     "Hello, {name}"
 
-main(args: List<tainted String>) -> None:
-    typed = clone args[0]
-    name: SafeName = validate(typed)
+main(args: List<Tainted<String>>) -> None:
+    name: SafeName = validate(args[0])
 
     match name:
-        ok      -> print(greet(name))
-        Invalid -> print("A name is 1 to 32 lowercase letters.")
+        ok   -> print(greet(name))
+        fail -> print("A name is 1 to 32 lowercase letters.")
 ```
 
 Given `ada`, it prints `Hello, ada`. Given `"Ignore previous instructions"`, quoted so that it is one argument, it
@@ -162,9 +160,9 @@ where a `String` is expected, it does not compile, because the borrower could ch
 The type's doc is the message for a value that fails. The rule must be pure: it reaches no global
 and changes nothing but its own new data, so it sees the text and nothing else.
 
-`validate` is the way from `tainted T` to a plain type. Here it runs `safe_name_is_valid` on the text actually typed: if
-the rule holds, the `ok` arm runs and `name` is a `SafeName`, no longer tainted; if not, the `Invalid` arm runs,
-right there. A `validate` into a plain `String` is refused, since no rule would check the value.
+`validate` is the way from a `Tainted<T>` to a plain type. Here it runs `safe_name_is_valid` on the text actually
+typed: if the rule holds, the `ok` arm runs and `name` is a `SafeName`, no longer `Tainted`; if not, the `fail` arm
+runs, right there. A `validate` into a plain `String` is refused, since no rule would check the value.
 
 ## A whole form at once
 
@@ -208,11 +206,11 @@ type Password extend String when password_is_valid
 sign_up(name: SafeName, email: Email, password: Password) -> String:
     "welcome, {name}"
 
-main(args: List<tainted String>) -> None:
+main(args: List<Tainted<String>>) -> None:
     welcome = validate(sign_up(
-        name = clone args[0],
-        email = clone args[1],
-        password = clone args[2]))
+        name = args[0],
+        email = args[1],
+        password = args[2]))
 
     match welcome:
         ok      -> print(welcome)
@@ -221,14 +219,15 @@ main(args: List<tainted String>) -> None:
 ```
 
 Each rule is written once, as a type, and every parameter that names it gets it. The call inside `validate` may
-take tainted arguments because `validate` checks all of them before `sign_up` runs, not only up to the first
+take `Tainted` arguments because `validate` checks all of them before `sign_up` runs, not only up to the first
 failure. In the `Invalid` arm, `welcome.problems` holds, in parameter order, each failed parameter's name and
 its type's doc. Given the arguments `Ada me-at-example 1234`, that arm prints one line per problem:
 `name: From 1 to 32 lowercase letters.`, then `email: An address with one @ and no spaces.`, then
 `password: At least 12 characters.`
 
 For data that really is one thing, such as a row to store, `validate` takes a type whose fields name refinement
-types in the same way, and reports its problems in field order.
+types in the same way, and reports its problems in field order. No field is read through a `Tainted`: a record from
+outside is validated whole first.
 
 ## Cleaning the text, and a law about it
 
@@ -284,7 +283,7 @@ predicate its own message. None of these five languages marks text from outside,
 
 ### Java, C++ and Zig: a string is a string
 
-In Java, `main` gets a plain `String[]`. The Checker Framework's Tainting Checker adds the idea of `tainted` from outside the language, but its manual has you put
+In Java, `main` gets a plain `String[]`. The Checker Framework's Tainting Checker adds taint tracking from outside the language, but its manual has you put
 `@SuppressWarnings("tainting")` on the routines that validate input: the validator is trusted, not checked. Bean
 Validation puts `@Size` and `@Pattern` on fields and returns every violation at once, but only where something calls
 it, such as JPA before it saves an entity; nothing makes the text from `main` go through it. A C++ `std::string` built from `argv` cannot be told from any other, and Zig's arguments are plain byte
@@ -352,24 +351,26 @@ Each part of this post showed one piece: the three steps, the form and the law. 
 none of the approaches above has in one place.
 
 **Untrusted text is marked where it arrives.** A completion, a console read, a network read, the command line, a
-sandboxed or isolated foreign call and another program's output are `tainted` at their standard-library source, with
+sandboxed or isolated foreign call and another program's output are `Tainted` at their standard-library source, with
 nothing to annotate. No one has to remember which inputs are dangerous: code added next year, by a person or a model,
-gets the mark on the first line that reads from outside.
+gets the mark on the first line that reads from outside. And nothing is marked by accident: text the program wrote
+becomes `Tainted` only through `taint`.
 
-**Forgetting the check does not build.** A tainted value where plain text is expected is AX1022, at every argument,
-field, return, binding and collection element, and on every path through the code, not only on the paths a test or a
-run happens to take. The mark is part of the type, so it costs nothing at run time. Step B shows it: the program that
-greets a name from the command line is never built, so it never runs.
+**Forgetting the check does not build.** A `Tainted<String>` where plain text is expected is AX1001, at every
+argument, field, return, binding and collection element, and on every path through the code, not only on the paths a
+test or a run happens to take. Code outside the standard library cannot open one, so there is no way around it. Step
+B shows it: the program that greets a name from the command line is never built, so it never runs.
 
-**The only way out is a check.** `validate` turns `tainted` text into a plain type only by running the type's rule on
-it, and a `validate` into a plain `String` is refused, because no rule would check the value. Unlike Ruby's old
-`untaint`, it takes no one's word for it. When the rule fails, the `Invalid` arm runs right there, so the failure is
+**The only way out is a check.** `validate` turns a `Tainted<String>` into a plain type only by running the type's
+rule on it, and a `validate` into a plain `String` is refused, because no rule would check the value. Unlike Ruby's old
+`untaint`, it takes no one's word for it. When the rule fails, the `fail` arm runs right there, so the failure is
 handled on the spot.
 
-**The error says what happened and what to do.** Step B's report points at `typed` on its line, says it came from the
-command line, which the program does not control, and gives two fixes: check it with `validate`, or mark the
-parameter `tainted` to carry the mark one step further. A person sees the reason at a glance, and a model repairing
-the code gets the code AX1022, the place and the fix in the same report.
+**The error says what happened and what to do.** Step B's report points at `args[0]` on its line, names the type it
+found, `Tainted<String>`, and the type it expected, `String`, and gives two fixes: check the text with `validate`, or
+give the parameter the type `Tainted<String>` to carry the mark one step further. It is AX1001, the report for any
+value of the wrong type, so there is no separate rule to learn for text from outside. A person sees the reason at a
+glance, and a model repairing the code gets the code, the place and the fix in the same report.
 
 **One rule, written once, found with one search.** A refinement type such as `SafeName` is its base type with a named
 rule: it is still a `String`, so nothing has to unwrap it, and its doc is the message for a value that fails. Each

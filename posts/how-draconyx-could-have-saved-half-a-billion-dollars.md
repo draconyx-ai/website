@@ -299,8 +299,8 @@ library, the default, runs in memory of its own. An `isolated` one runs in a pro
 message to that process, copied in and copied back. A raw pointer never crosses into or out of a sandboxed or isolated
 library: only an `in_process` one, which shares the program's memory, may pass one, inside `trust:`.
 
-**What C returns is checked before it is trusted.** A call to a sandboxed or isolated library returns its value
-`tainted`, and a tainted value reaches no plain position until the program checks it with `validate`, which runs the
+**What C returns is checked before it is trusted.** A call to a sandboxed or isolated library gives a `Tainted`
+value, and a `Tainted` value reaches no plain position until the program checks it with `validate`, which runs the
 type's rule. A bias from C becomes a `FlightBias` only through that rule.
 
 **An address from C is read inside `trust:`, and the rule is checked at the read.** The program reads the value at an
@@ -356,7 +356,7 @@ it, if the checks are on. Draconyx refuses the line that cannot be proven before
 from its types, so a reused limit that no longer holds fails on the ground, with the number.
 
 **There is nothing to switch off.** One program gives one answer in every build. Code written in Draconyx runs no
-rule checks in flight, and C inside the program is fenced by its mode, by tainted results and by the rule checked
+rule checks in flight, and C inside the program is fenced by its mode, by `Tainted` results and by the rule checked
 where its memory is read.
 
 Design by contract is one of the best ideas in programming, and Ariane 5 is the story that made its case. Draconyx
