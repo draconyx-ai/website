@@ -480,7 +480,7 @@ FEATURE_GROUPS = [
          "and the word stands nowhere else. A comptime call can give a value, a type, a type's fields, a function's "
          "parameters or new declarations, each checked as if it were written. Inside one, types, functions and modules "
          "are values that std's `reflect` describes, and code can be read but never built, so there are no macros. A "
-         "library can check an SQL query written as a text with holes while the program builds, as SQLx does for Rust.",
+         "library can check an SQL query written as a template, an interpolated string whose values are kept apart, while the program builds, as SQLx does for Rust.",
          'specified'),
     ]),
 ]
@@ -1063,7 +1063,7 @@ CHANGELOG = [
                       "4ddc271c"),
     ]},
     {"date": "2026-10-08", "title": "Formatter keeps literals intact; doc comments found by tokens", "items": [
-        ("Formatter", "`drx fmt` no longer changes what a string says. An interpolation hole that starts with `{`, "
+        ("Formatter", "`drx fmt` no longer changes what a string says. An interpolated expression that starts with `{`, "
                       "such as a map literal, is written `{ {\"k\": 1} }` instead of fusing into the escaped brace "
                       "`{{`, and a multi-line string's continuation lines are no longer re-indented.",
                       "0e8edb8d df0b79c7"),
