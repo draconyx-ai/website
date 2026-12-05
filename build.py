@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build draconyx.ai into dist/ from content.py: index.html, index.md, llms.txt, the opinions page
 (what-models-think/index.html and .md, logos inlined from assets/models/), the changelog page
-(changelog/index.html and .md), the blog (blog/index.html and .md, blog/feed.xml, and blog/<slug>/index.html and .md
+(changelog/index.html and .md), the privacy page (privacy/index.html and .md), the blog (blog/index.html and .md, blog/feed.xml, and blog/<slug>/index.html and .md
 for each post in posts/), the not-found page (404.html), assets (the logo and the share image), favicon.svg,
 favicon.ico, apple-touch-icon.png, robots.txt, sitemap.xml, the IndexNow key file and any search-engine verification files.
 No external requests at runtime: no web fonts, trackers or scripts from other sites. Two scripts, both served from the
@@ -59,7 +59,7 @@ SAME_AS = ["https://github.com/draconyx-ai"]
 # Pages listed in sitemap.xml and submitted to IndexNow: the canonical HTML pages only. /index.md and
 # /llms.txt are alternate formats of the same page, linked from it, and stay crawlable. build_sitemap() adds the blog
 # and its published posts after these.
-PAGES = ["/", C.OPINIONS_URL, C.CHANGELOG_URL]
+PAGES = ["/", C.OPINIONS_URL, C.CHANGELOG_URL, C.PRIVACY_URL]
 MECH_LEDE = "Real mechanisms, each one enforced by the toolchain."
 e = html.escape
 # The signup form's bot check (README, "Signup form"): the ALTCHA widget, MIT, pinned. It is dist/altcha.umd.cjs of the
@@ -377,7 +377,6 @@ footer{background:var(--ink);color:#bfb69d;border-top:1px solid #2a271f;padding:
 footer a{color:#e7dcc0}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
 footer .claw{fill:#a6b85a;width:22px;height:22px;vertical-align:-5px;margin-right:6px}
-footer .privacy{flex:1 1 100%;margin:6px 0 0;font-size:13px;line-height:1.55;max-width:96ch}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 """
 # Language columns share the width equally and never shrink below VCOL px (the widest header,
@@ -670,13 +669,12 @@ def signup():
 
 
 def footer(md_path):
-    """The footer. md_path is the page's Markdown version; None (the not-found page has none) leaves that link out."""
-    privacy = contact_html(C.PRIVACY)
+    """The footer. md_path is the page's Markdown version; None (the not-found page has none) leaves that link out.
+    Its last link is the privacy page."""
     md_link = f' &middot; <a href="{md_path}" data-umami-event="markdown">This page as Markdown</a>' if md_path else ""
     return f"""<footer><div class="wrap">
 <span>{CLAW}Draconyx, a language designed by <a href="https://www.linkedin.com/in/filippofadda/" rel="author">Filippo F. Fadda</a>.</span>
-<span><a href="{C.CHANGELOG_URL}">Changelog</a> &middot; <a href="{C.BLOG_URL}">Blog</a>{md_link} &middot; <a href="/llms.txt">llms.txt</a></span>
-<p class="privacy" id="privacy"><b>Privacy.</b> {privacy}</p>
+<span><a href="{C.CHANGELOG_URL}">Changelog</a> &middot; <a href="{C.BLOG_URL}">Blog</a>{md_link} &middot; <a href="/llms.txt">llms.txt</a> &middot; <a href="{C.PRIVACY_URL}">{e(C.PRIVACY_TITLE)}</a></span>
 </div></footer>
 </body>
 </html>
@@ -805,7 +803,44 @@ def build_changelog_md():
         for en in entries:
             lines += [f"### {long_date(en['date'])}: {en['title']}", ""]
             lines += [f"- **{area}:** {text}" for area, text, _evidence in en["items"]] + [""]
-    lines += [f"Home: [Draconyx]({SITE}/) · [llms.txt]({SITE}/llms.txt)", ""]
+    lines += [f"Home: [Draconyx]({SITE}/) · [llms.txt]({SITE}/llms.txt) · [{C.PRIVACY_TITLE}]({SITE}{C.PRIVACY_URL})", ""]
+    return "\n".join(lines)
+
+
+# The privacy page (README, "Privacy"): PRIVACY in content.py, one heading per part; every page's footer links to it.
+PRIVACY_CSS = "#privacy h2{margin-top:30px}#privacy h2:first-child{margin-top:0}"
+
+
+def privacy_id(heading):
+    """A privacy section's anchor: its heading in lowercase, words joined by hyphens."""
+    return "-".join(heading.lower().split())
+
+
+def build_privacy_html():
+    """The privacy page: the opening line in the hero, then each part under its heading, then the contact line."""
+    path = C.PRIVACY_URL
+    parts = "".join(f'<h2 id="{privacy_id(h)}">{e(h)}</h2>' + "".join(f"<p>{e(t)}</p>" for t in paras)
+                    for h, paras in C.PRIVACY)
+    return head(f"{C.PRIVACY_TITLE}: Draconyx", C.PRIVACY_LEDE, path, f"{C.PRIVACY_TITLE}: Draconyx", C.PRIVACY_LEDE,
+                css=PRIVACY_CSS) + topbar(path) + f"""<main id="main">
+<div class="hero page"><div class="wrap">
+<h1>{e(C.PRIVACY_TITLE)}</h1>
+<p class="sub">{e(C.PRIVACY_LEDE)}</p>
+</div></div>
+
+<section id="privacy"><div class="wrap prose">
+{parts}
+<p>{contact_html(C.PRIVACY_END)}</p>
+</div></section>
+</main>
+""" + footer(path + "index.md")
+
+
+def build_privacy_md():
+    lines = [f"# {C.PRIVACY_TITLE}", "", f"> {C.PRIVACY_LEDE}", ""]
+    for h, paras in C.PRIVACY:
+        lines += [f"## {h}", ""] + [t + "\n" for t in paras]
+    lines += [contact_md(C.PRIVACY_END), "", f"Home: [Draconyx]({SITE}/) · [llms.txt]({SITE}/llms.txt)", ""]
     return "\n".join(lines)
 
 
@@ -949,7 +984,7 @@ def render_post(post):
     except ImportError:
         sys.exit("the blog needs mistune and Pygments (README, \"Setup\"): python3 -m venv .venv, then "
                  ".venv/bin/python3 -m pip install -r requirements.txt, then build with .venv/bin/python3 build.py")
-    seen = {"main", "post", "involved", "updates", "em", "nonce", "privacy"}  # the page's own ids
+    seen = {"main", "post", "involved", "updates", "em", "nonce"}  # the page's own ids
 
     class Renderer(mistune.HTMLRenderer):
         def heading(self, text, level, **attrs):
@@ -1080,7 +1115,7 @@ def build_blog_md(posts):
     lines += [f"- [{link_text(p['title'])}]({SITE}{p['url']}) ({long_date(p['date'])}): {p['summary']} "
               f"([Markdown]({SITE}{p['url']}index.md))" for p in posts] or [C.BLOG_EMPTY]
     lines += ["", f"Feed: [{C.BLOG_FEED_LINK}]({SITE}{BLOG_FEED})", "",
-              f"Home: [Draconyx]({SITE}/) · [llms.txt]({SITE}/llms.txt)", ""]
+              f"Home: [Draconyx]({SITE}/) · [llms.txt]({SITE}/llms.txt) · [{C.PRIVACY_TITLE}]({SITE}{C.PRIVACY_URL})", ""]
     return "\n".join(lines)
 
 
@@ -1089,7 +1124,7 @@ def build_post_md(post):
     meta = long_date(post["date"]) + "".join(f" · {t}" for t in post["tags"])
     return "\n".join([f"# {post['title']}", "", f"> {post['summary']}", "", f"_{meta}_", "", post["body"].rstrip("\n"), "",
                       f"Blog: [{C.BLOG_TITLE}]({SITE}{C.BLOG_URL}) · Home: [Draconyx]({SITE}/) · "
-                      f"[llms.txt]({SITE}/llms.txt)", ""])
+                      f"[llms.txt]({SITE}/llms.txt) · [{C.PRIVACY_TITLE}]({SITE}{C.PRIVACY_URL})", ""])
 
 
 def post_lastmod(post):
@@ -1221,7 +1256,7 @@ def build_md(posts=()):
         lines += ["", f"All posts: [{C.BLOG_TITLE}]({SITE}{C.BLOG_URL})."]
     lines += ["", f"## {C.SIGNUP_TITLE}", "", C.SIGNUP_LEAD, "", f"Subscribe: [{C.LISTMONK_FORM_URL}]({C.LISTMONK_FORM_URL}).", ""]
     lines += ["## Get in early", "", contact_md(C.INVOLVED), ""]
-    lines += ["## Privacy", "", contact_md(C.PRIVACY), ""]
+    lines += [f"## {C.PRIVACY_TITLE}", "", f"{C.PRIVACY_LEDE} The statistics, the server logs and the signup form: [{C.PRIVACY_TITLE}]({SITE}{C.PRIVACY_URL}).", ""]
     return "\n".join(lines)
 
 
@@ -1235,7 +1270,7 @@ def build_opinions_md():
         lines += [f"- **{t}:** \u201c{q}\u201d" for t, q in o["quotes"]] + [""]
     src_name, src_url = C.OPINIONS_ICONS_SOURCE
     lines += [f"{C.OPINIONS_CREDITS} Icons: [{src_name}]({src_url}), MIT License.", "",
-              f"Home: [Draconyx]({SITE}/) \u00b7 [llms.txt]({SITE}/llms.txt)", ""]
+              f"Home: [Draconyx]({SITE}/) \u00b7 [llms.txt]({SITE}/llms.txt) \u00b7 [{C.PRIVACY_TITLE}]({SITE}{C.PRIVACY_URL})", ""]
     return "\n".join(lines)
 
 
@@ -1263,6 +1298,8 @@ def build_llms(posts=()):
             f"toolchain, dated, newest first ([Markdown]({SITE}{C.CHANGELOG_URL}index.md)).",
             f"- [{C.BLOG_TITLE}]({SITE}{C.BLOG_URL}): {C.BLOG_LLMS} ([Markdown]({SITE}{C.BLOG_URL}index.md), "
             f"[Atom feed]({SITE}{BLOG_FEED})).",
+            f"- [{C.PRIVACY_TITLE}]({SITE}{C.PRIVACY_URL}): the visitor statistics, the server logs and the signup "
+            f"form ([Markdown]({SITE}{C.PRIVACY_URL}index.md)).",
             f"- [Email us]({C.CONTACT_URL}): design discussion, collaboration, model training or evaluation.",
             f"- [Launch updates]({C.LISTMONK_FORM_URL}): mailing list for the launch and new features (double opt-in).", ""]
     if posts:
@@ -1325,6 +1362,8 @@ def main():
         C.OPINIONS_URL.strip("/") + "/index.md": build_opinions_md(),
         C.CHANGELOG_URL.strip("/") + "/index.html": build_changelog_html(),
         C.CHANGELOG_URL.strip("/") + "/index.md": build_changelog_md(),
+        C.PRIVACY_URL.strip("/") + "/index.html": build_privacy_html(),
+        C.PRIVACY_URL.strip("/") + "/index.md": build_privacy_md(),
         NOT_FOUND_FILE: build_not_found_html(),
         **blog_files(posts),
     }

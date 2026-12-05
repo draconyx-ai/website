@@ -4,7 +4,7 @@ The Draconyx website.
 
 - `content.py`: every word on the site, the single source for `index.html`, `index.md`, `llms.txt`, the
   opinions page `/what-models-think/` (verbatim quotes from AI models' answers on the spec; `OPINIONS`), the
-  changelog page `/changelog/` (`CHANGELOG`, see below), the not-found page `404.html` (`NOT_FOUND_*`, see below) and
+  changelog page `/changelog/` (`CHANGELOG`, see below), the privacy page `/privacy/` (`PRIVACY`, see below), the not-found page `404.html` (`NOT_FOUND_*`, see below) and
   the words around the blog (`BLOG_*`).
 - `posts/`: the blog's articles, one Markdown file per post (see "Blog" below).
 - `build.py`: renders them into `dist/` (git-ignored). No external requests at runtime: no web fonts, trackers or
@@ -162,12 +162,20 @@ Clicks are counted with Umami's own `data-umami-event` attributes, no script of 
 (`nav: versus`, `nav: why`, …, `nav: for agents`), the signup button (`signup`), the blog's feed links (`feed`) and
 the footer's "This page as Markdown" link (`markdown`). No scroll or per-section views.
 
-The privacy note (`PRIVACY` in `content.py`) says what Umami stores; change it together with Umami's settings.
+The privacy page (see "Privacy" below) says what Umami stores; change it together with Umami's settings.
+
+## Privacy
+
+The privacy note is a page of its own, `/privacy/` with its Markdown copy `/privacy/index.md`, built from
+`PRIVACY_TITLE`, `PRIVACY_LEDE`, `PRIVACY` (one heading per part: Statistics, Server logs, Signup form) and
+`PRIVACY_END` in `content.py`. Every page's footer carries only a "Privacy" link to it, last in its row of links; the
+Markdown copies link to it from their closing line, and `index.md` from its Privacy section. It is in the sitemap and
+in `llms.txt` under Docs, not in the top bar, and it has no signup form.
 
 ## Contact
 
 No page prints the contact address, where harvesters would collect it. The "email us" links (in "Get in early", the
-privacy note, `index.md` and `llms.txt`) go to https://draconyx.ai/contact, which Caddy answers with a redirect to a
+privacy page, `index.md` and `llms.txt`) go to https://draconyx.ai/contact, which Caddy answers with a redirect to a
 `mailto:` link, as `contactus.php` does on www.programmazione.it; the browser then opens the visitor's mail client. The
 rule, in the `draconyx.ai` site block (the address is written there, and only there; this repository is public, so it
 is not repeated here):

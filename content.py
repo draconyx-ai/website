@@ -16,7 +16,7 @@ Keep it that way: change a claim only together with its citation.
 
 AS_OF = "15 November 2026"
 # No page prints the contact address, where harvesters would collect it: the links go to /contact, which Caddy
-# redirects to a mailto: (README, "Contact"). CONTACT_LINK is the phrase linked to it, in INVOLVED and PRIVACY.
+# redirects to a mailto: (README, "Contact"). CONTACT_LINK is the phrase linked to it, in INVOLVED and PRIVACY_END.
 CONTACT_URL = "https://draconyx.ai/contact"
 CONTACT_LINK = "email us"
 # Set to the listmonk list UUID once the public "Draconyx updates" list exists; None keeps the form disabled.
@@ -593,7 +593,9 @@ INVOLVED = (
     "Want in early? For design discussion, collaboration, or to train or evaluate models on Draconyx, email us."
 )
 
-# Footer note. Keep it true of the server (infra runbook, "Website statistics"; Umami's settings; listmonk privacy
+# The privacy page, /privacy/ (README, "Privacy"), with its Markdown copy; every page's footer links to it.
+# PRIVACY_LEDE opens it, PRIVACY is its sections as (heading, paragraphs), PRIVACY_END closes it (CONTACT_LINK in it).
+# Keep it true of the server (infra runbook, "Website statistics"; Umami's settings; listmonk privacy
 # settings): Umami on this site's own server, served first-party, its script UMAMI_SCRIPT (build.py, /s/lumen.js) on
 # every HTML page, posting to /s/api/lumen on this site, so the browser contacts no other host; no cookie, nothing
 # stored in the browser (it reads only the opt-out flag umami.disabled in local storage), no IP address stored,
@@ -603,27 +605,38 @@ INVOLVED = (
 # listmonk record_optin_ip off, view/click tracking off, double opt-in; and of the form (README, "Signup form"):
 # the honeypot (listmonk's nonce field), the ALTCHA widget served from /assets/altcha/ and its challenge from
 # ALTCHA_CHALLENGE_URL on this site, listmonk's CAPTCHA setting on.
-PRIVACY = (
-    "This site sets no cookies and loads nothing from other sites. Visitor statistics come from Umami, running on "
-    "this site's own server, with no third party. Each page loads a small script from this site, which sends the "
-    "page view back to this site; it sets no cookie and stores nothing in your browser, and only reads a local "
-    "opt-out flag. To turn the statistics off for this site, open your browser's developer console on one of its "
-    "pages and run localStorage.setItem('umami.disabled', 1), which leaves that flag in your browser. "
-    "For each page view it stores the page's path and query, its title, the page that linked here and the time; your "
-    "browser, operating system, device type, screen size and language; and your country, region and city, looked up "
-    "in a database on the server. It does not store your IP address. It counts you as a visitor by a one-way hash of "
-    "your IP address, your browser's name and a salt that changes on the 1st of each month: the hash cannot be turned "
-    "back into your IP address, and you count as a new visitor each month. The statistics are kept with no time "
-    "limit. They do not honour Do Not Track. The web server's access logs, with full IP addresses, are kept about 14 "
-    "days, for security and to count who fetches llms.txt, the Markdown copies, the feed and the sitemap. "
-    "The signup form sends your email address to the "
-    "Draconyx list at lists.draconyx.ai, on the same server. To keep bots out, the form has a field that people never "
-    "see, and the list refuses a sign-up that fills it in; and a script served by this site, ALTCHA, has your browser "
-    "solve a small computing puzzle that the list sets. The script fetches the puzzle from this site and puts the "
-    "answer in the form; it sets no cookies, stores nothing in your browser and sends nothing anywhere else. You get "
-    "a confirmation email first and nothing else until you confirm, the list does not record your IP address or which "
-    "emails you open or links you click, and every update has an unsubscribe link. Questions: email us."
-)
+PRIVACY_URL = "/privacy/"
+PRIVACY_TITLE = "Privacy"
+PRIVACY_LEDE = "This site sets no cookies and loads nothing from other sites."
+PRIVACY = [
+    ("Statistics", [
+        "Visitor statistics come from Umami, running on this site's own server, with no third party. Each page loads a "
+        "small script from this site, which sends the page view back to this site; it sets no cookie and stores "
+        "nothing in your browser, and only reads a local opt-out flag. To turn the statistics off for this site, open "
+        "your browser's developer console on one of its pages and run localStorage.setItem('umami.disabled', 1), "
+        "which leaves that flag in your browser.",
+        "For each page view it stores the page's path and query, its title, the page that linked here and the time; "
+        "your browser, operating system, device type, screen size and language; and your country, region and city, "
+        "looked up in a database on the server. It does not store your IP address. It counts you as a visitor by a "
+        "one-way hash of your IP address, your browser's name and a salt that changes on the 1st of each month: the "
+        "hash cannot be turned back into your IP address, and you count as a new visitor each month.",
+        "The statistics are kept with no time limit. They do not honour Do Not Track.",
+    ]),
+    ("Server logs", [
+        "The web server's access logs, with full IP addresses, are kept about 14 days, for security and to count who "
+        "fetches llms.txt, the Markdown copies, the feed and the sitemap.",
+    ]),
+    ("Signup form", [
+        "The signup form sends your email address to the Draconyx list at lists.draconyx.ai, on the same server. To "
+        "keep bots out, the form has a field that people never see, and the list refuses a sign-up that fills it in; "
+        "and a script served by this site, ALTCHA, has your browser solve a small computing puzzle that the list sets. "
+        "The script fetches the puzzle from this site and puts the answer in the form; it sets no cookies, stores "
+        "nothing in your browser and sends nothing anywhere else.",
+        "You get a confirmation email first and nothing else until you confirm, the list does not record your IP "
+        "address or which emails you open or links you click, and every update has an unsubscribe link.",
+    ]),
+]
+PRIVACY_END = "Questions: email us."
 
 # The blog (README, "Blog"): the words around the posts. Each post's own words are in its file in posts/.
 BLOG_URL = "/blog/"
