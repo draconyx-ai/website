@@ -594,8 +594,9 @@ INVOLVED = (
 )
 
 # Footer note. Keep it true of the server (infra runbook, "Website statistics"; Umami's settings; listmonk privacy
-# settings): Umami self-hosted at stats.draconyx.ai on the same server, its script UMAMI_SCRIPT (build.py) on every
-# HTML page, no cookie, nothing stored in the browser (it reads only the local opt-out flag), no IP address stored,
+# settings): Umami on this site's own server, served first-party, its script UMAMI_SCRIPT (build.py, /s/lumen.js) on
+# every HTML page, posting to /s/api/lumen on this site, so the browser contacts no other host; no cookie, nothing
+# stored in the browser (it reads only the opt-out flag umami.disabled in local storage), no IP address stored,
 # the visitor counted by a one-way hash of IP, browser name and a salt rotated on the 1st of each month, the data
 # kept with no time limit, Do Not Track not honoured; the Caddy access log (full IPs) rolled daily and deleted after
 # about 14 days, kept for security and to count fetches of llms.txt, the Markdown copies, the feed and the sitemap;
@@ -603,9 +604,11 @@ INVOLVED = (
 # the honeypot (listmonk's nonce field), the ALTCHA widget served from /assets/altcha/ and its challenge from
 # ALTCHA_CHALLENGE_URL on this site, listmonk's CAPTCHA setting on.
 PRIVACY = (
-    "This site sets no cookies and loads nothing from other companies' servers. Visitor statistics come from Umami, "
-    "which runs at stats.draconyx.ai on the same server as this site, with no third party. Each page loads a small "
-    "script from there; it sets no cookie and stores nothing in your browser, and only reads a local opt-out flag. "
+    "This site sets no cookies and loads nothing from other sites. Visitor statistics come from Umami, running on "
+    "this site's own server, with no third party. Each page loads a small script from this site, which sends the "
+    "page view back to this site; it sets no cookie and stores nothing in your browser, and only reads a local "
+    "opt-out flag. To turn the statistics off for this site, open your browser's developer console on one of its "
+    "pages and run localStorage.setItem('umami.disabled', 1), which leaves that flag in your browser. "
     "For each page view it stores the page's path and query, its title, the page that linked here and the time; your "
     "browser, operating system, device type, screen size and language; and your country, region and city, looked up "
     "in a database on the server. It does not store your IP address. It counts you as a visitor by a one-way hash of "

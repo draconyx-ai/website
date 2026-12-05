@@ -7,10 +7,9 @@ The Draconyx website.
   changelog page `/changelog/` (`CHANGELOG`, see below), the not-found page `404.html` (`NOT_FOUND_*`, see below) and
   the words around the blog (`BLOG_*`).
 - `posts/`: the blog's articles, one Markdown file per post (see "Blog" below).
-- `build.py`: renders them into `dist/` (git-ignored). No requests to other companies' servers at runtime: no web
-  fonts, third-party trackers or scripts from other sites. Two scripts: Umami's, for visitor statistics, from
-  stats.draconyx.ai on the same server (see "Visitor statistics" below), and the signup form's ALTCHA widget, served
-  from the site itself (see "Signup form" below).
+- `build.py`: renders them into `dist/` (git-ignored). No external requests at runtime: no web fonts, trackers or
+  scripts from other sites. Two scripts, both served from the site itself: Umami's, for visitor statistics (see
+  "Visitor statistics" below), and the signup form's ALTCHA widget (see "Signup form" below).
 - `assets/`: the logo and its resized versions; `assets/github/` holds the organization avatars; `favicon.ico`
   (16, 32, 48 px) and `apple-touch-icon.png` (180 px, opaque), which `build.py` copies to the site root.
 - `assets/models/`: the logos of the models quoted on the opinions page, one SVG per `OPINIONS` id, from
@@ -154,7 +153,8 @@ listmonk v6.2.0 has no automatic removal of unconfirmed subscriptions: its Maint
 
 ## Visitor statistics
 
-Umami, self-hosted at https://stats.draconyx.ai on the same server as the site. `head()` in `build.py` puts its script
+Umami, on the site's own server, served first-party: the script is `/s/lumen.js` on draconyx.ai and it posts each
+view to `/s/api/lumen`, next to itself, so the browser contacts no other host. `head()` in `build.py` puts the script
 (`UMAMI_SCRIPT`, with `UMAMI_WEBSITE_ID`) on every HTML page, the not-found page too. The Markdown copies, `llms.txt`,
 the feed and the sitemap carry nothing and are counted from the web server's access log.
 

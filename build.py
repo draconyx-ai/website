@@ -4,9 +4,9 @@
 (changelog/index.html and .md), the blog (blog/index.html and .md, blog/feed.xml, and blog/<slug>/index.html and .md
 for each post in posts/), the not-found page (404.html), assets (the logo and the share image), favicon.svg,
 favicon.ico, apple-touch-icon.png, robots.txt, sitemap.xml, the IndexNow key file and any search-engine verification files.
-No requests to other companies' servers at runtime: no web fonts, third-party trackers or scripts from other sites. Two
-scripts: Umami's, for visitor statistics, from stats.draconyx.ai on the same server (UMAMI_SCRIPT), and the signup
-form's ALTCHA widget, served from the site itself (ALTCHA_JS), and so is the challenge it fetches.
+No external requests at runtime: no web fonts, trackers or scripts from other sites. Two scripts, both served from the
+site itself: Umami's, for visitor statistics (UMAMI_SCRIPT), which sends each page view back to the site, and the
+signup form's ALTCHA widget (ALTCHA_JS), which fetches its challenge from the site too.
 
     python3 build.py            # writes dist/
     python3 build.py --drafts   # also builds the posts marked draft: true, to preview them (never deploy this build)
@@ -27,10 +27,11 @@ import content as C  # noqa: E402
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, "dist")
 SITE = "https://draconyx.ai"
-# Visitor statistics (README, "Visitor statistics"): Umami, self-hosted at stats.draconyx.ai on the same server.
-# head() puts its script on every HTML page; the Markdown copies, llms.txt, the feed and the sitemap are counted
-# from the web server's log instead. Clicks are counted with Umami's data-umami-event attributes, no script of ours.
-UMAMI_SCRIPT = "https://stats.draconyx.ai/lumen.js"
+# Visitor statistics (README, "Visitor statistics"): Umami, on the site's own server, served first-party under /s/.
+# head() puts its script on every HTML page; it posts each view to /s/api/lumen, next to itself. The Markdown
+# copies, llms.txt, the feed and the sitemap are counted from the web server's log instead. Clicks are counted with
+# Umami's data-umami-event attributes, no script of ours.
+UMAMI_SCRIPT = "/s/lumen.js"
 UMAMI_WEBSITE_ID = "427ae59c-ac14-4111-9f89-376698bc5e28"
 TITLE = "Draconyx: a programming language for AI coding agents"
 
