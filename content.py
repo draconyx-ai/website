@@ -593,16 +593,27 @@ INVOLVED = (
     "Want in early? For design discussion, collaboration, or to train or evaluate models on Draconyx, email us."
 )
 
-# Footer note. Keep it true of the server (infra runbook, "Website statistics"; listmonk privacy settings):
-# Caddy access log rolled daily and deleted after about 14 days, monthly/all-time totals with anonymised IPs,
+# Footer note. Keep it true of the server (infra runbook, "Website statistics"; Umami's settings; listmonk privacy
+# settings): Umami self-hosted at stats.draconyx.ai on the same server, its script UMAMI_SCRIPT (build.py) on every
+# HTML page, no cookie, nothing stored in the browser (it reads only the local opt-out flag), no IP address stored,
+# the visitor counted by a one-way hash of IP, browser name and a salt rotated on the 1st of each month, the data
+# kept with no time limit, Do Not Track not honoured; the Caddy access log (full IPs) rolled daily and deleted after
+# about 14 days, kept for security and to count fetches of llms.txt, the Markdown copies, the feed and the sitemap;
 # listmonk record_optin_ip off, view/click tracking off, double opt-in; and of the form (README, "Signup form"):
 # the honeypot (listmonk's nonce field), the ALTCHA widget served from /assets/altcha/ and its challenge from
 # ALTCHA_CHALLENGE_URL on this site, listmonk's CAPTCHA setting on.
 PRIVACY = (
-    "This site sets no cookies, runs no tracking scripts and loads nothing from other sites. Its web server logs each "
-    "request: your IP address, the time, the page, and what your browser sends with it, such as its name and the page "
-    "that linked here. The logs are kept about 14 days for security and visitor statistics, then deleted; after that, "
-    "the statistics keep only totals, without full IP addresses. The signup form sends your email address to the "
+    "This site sets no cookies and loads nothing from other companies' servers. Visitor statistics come from Umami, "
+    "which runs at stats.draconyx.ai on the same server as this site, with no third party. Each page loads a small "
+    "script from there; it sets no cookie and stores nothing in your browser, and only reads a local opt-out flag. "
+    "For each page view it stores the page's path and query, its title, the page that linked here and the time; your "
+    "browser, operating system, device type, screen size and language; and your country, region and city, looked up "
+    "in a database on the server. It does not store your IP address. It counts you as a visitor by a one-way hash of "
+    "your IP address, your browser's name and a salt that changes on the 1st of each month: the hash cannot be turned "
+    "back into your IP address, and you count as a new visitor each month. The statistics are kept with no time "
+    "limit. They do not honour Do Not Track. The web server's access logs, with full IP addresses, are kept about 14 "
+    "days, for security and to count who fetches llms.txt, the Markdown copies, the feed and the sitemap. "
+    "The signup form sends your email address to the "
     "Draconyx list at lists.draconyx.ai, on the same server. To keep bots out, the form has a field that people never "
     "see, and the list refuses a sign-up that fills it in; and a script served by this site, ALTCHA, has your browser "
     "solve a small computing puzzle that the list sets. The script fetches the puzzle from this site and puts the "

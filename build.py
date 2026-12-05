@@ -4,8 +4,9 @@
 (changelog/index.html and .md), the blog (blog/index.html and .md, blog/feed.xml, and blog/<slug>/index.html and .md
 for each post in posts/), the not-found page (404.html), assets (the logo and the share image), favicon.svg,
 favicon.ico, apple-touch-icon.png, robots.txt, sitemap.xml, the IndexNow key file and any search-engine verification files.
-No external requests at runtime: no web fonts, trackers or scripts from other sites. The one script, the signup form's
-ALTCHA widget, is served from the site itself (ALTCHA_JS), and so is the challenge it fetches.
+No requests to other companies' servers at runtime: no web fonts, third-party trackers or scripts from other sites. Two
+scripts: Umami's, for visitor statistics, from stats.draconyx.ai on the same server (UMAMI_SCRIPT), and the signup
+form's ALTCHA widget, served from the site itself (ALTCHA_JS), and so is the challenge it fetches.
 
     python3 build.py            # writes dist/
     python3 build.py --drafts   # also builds the posts marked draft: true, to preview them (never deploy this build)
@@ -26,6 +27,11 @@ import content as C  # noqa: E402
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, "dist")
 SITE = "https://draconyx.ai"
+# Visitor statistics (README, "Visitor statistics"): Umami, self-hosted at stats.draconyx.ai on the same server.
+# head() puts its script on every HTML page; the Markdown copies, llms.txt, the feed and the sitemap are counted
+# from the web server's log instead. Clicks are counted with Umami's data-umami-event attributes, no script of ours.
+UMAMI_SCRIPT = "https://stats.draconyx.ai/lumen.js"
+UMAMI_WEBSITE_ID = "427ae59c-ac14-4111-9f89-376698bc5e28"
 TITLE = "Draconyx: a programming language for AI coding agents"
 
 # Search engines. The IndexNow key is public by design: it is served as /<key>.txt and proves that
@@ -71,7 +77,7 @@ FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect wi
            f'fill="{FAVICON_CREAM}"/><g fill="{FAVICON_OLIVE}">{CLAW_PATHS}</g></svg>')
 
 # The logos of the models quoted on the opinions page: assets/models/<id>.svg, from Lobe Icons (MIT, licence file
-# alongside). Inlined, so no page loads anything from another site. They sit on a light tile (.mk),
+# alongside). Inlined, so no page loads them from another site. They sit on a light tile (.mk),
 # so the brand colours stay legible; the monochrome marks draw in currentColor.
 MODEL_ICONS = {o["id"]: open(os.path.join(HERE, "assets", "models", o["id"] + ".svg"), encoding="utf-8").read().strip()
                for o in C.OPINIONS}
@@ -551,7 +557,8 @@ def structured_data(description):
 
 def head(title, description, path, og_title=None, og_description=None, verify=False, noindex=False, css="",
          og_type="website", extra=""):
-    """Everything up to the skip link: meta, icons, the Markdown alternate (<path>index.md), the inlined CSS.
+    """Everything up to the skip link: meta, icons, the Markdown alternate (<path>index.md), the statistics script
+    (on every page, the not-found page too), the inlined CSS.
     verify adds the webmaster consoles' ownership tags, which only the home page needs. noindex is for the not-found
     page, served at addresses that do not exist: a robots noindex tag instead of the canonical, the Markdown
     alternate and the link-preview tags, which would all name such an address. css is appended to the shared CSS
@@ -588,7 +595,8 @@ def head(title, description, path, og_title=None, og_description=None, verify=Fa
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-{page_meta}{extra}<style>{CSS}{css}</style>
+{page_meta}{extra}<script defer src="{UMAMI_SCRIPT}" data-website-id="{UMAMI_WEBSITE_ID}"></script>
+<style>{CSS}{css}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -596,14 +604,18 @@ def head(title, description, path, og_title=None, og_description=None, verify=Fa
 
 
 def topbar(path):
-    """The sticky top bar. Away from the home page, its section links lead back to it."""
+    """The sticky top bar. Away from the home page, its section links lead back to it. Each link counts its clicks
+    in the statistics as "nav: <its name in lowercase>"."""
     home = "" if path == "/" else "/"
 
     def here(url):
         return ' aria-current="page"' if path == url else ""
+
+    def ev(name):
+        return f' data-umami-event="nav: {name.lower()}"'
     return f"""<header class="top"><div class="wrap">
 <a class="brand" href="/">{CLAW}<span>Draconyx</span></a>
-<nav aria-label="Sections"><a href="{home}#versus">Versus</a><a class="opt" href="{home}#why">Why</a><a class="opt" href="{home}#language">Language</a><a class="opt" href="{home}#name">Name</a><a class="nr" href="{home}#status">Status</a><a class="opt" href="{C.CHANGELOG_URL}"{here(C.CHANGELOG_URL)}>Changelog</a><a href="{C.BLOG_URL}"{here(C.BLOG_URL)}>Blog</a><a class="opt" href="{C.OPINIONS_URL}"{here(C.OPINIONS_URL)}>Reviews</a><a href="/llms.txt">For agents</a></nav>
+<nav aria-label="Sections"><a href="{home}#versus"{ev("Versus")}>Versus</a><a class="opt" href="{home}#why"{ev("Why")}>Why</a><a class="opt" href="{home}#language"{ev("Language")}>Language</a><a class="opt" href="{home}#name"{ev("Name")}>Name</a><a class="nr" href="{home}#status"{ev("Status")}>Status</a><a class="opt" href="{C.CHANGELOG_URL}"{here(C.CHANGELOG_URL)}{ev("Changelog")}>Changelog</a><a href="{C.BLOG_URL}"{here(C.BLOG_URL)}{ev("Blog")}>Blog</a><a class="opt" href="{C.OPINIONS_URL}"{here(C.OPINIONS_URL)}{ev("Reviews")}>Reviews</a><a href="/llms.txt"{ev("For agents")}>For agents</a></nav>
 </div></header>
 """
 
@@ -637,7 +649,7 @@ def signup():
                 f'<input id="em" type="email" name="email" required placeholder="you@example.com" autocomplete="email">'
                 f'<div class="hp" aria-hidden="true"><label for="nonce">{e(C.HONEYPOT_LABEL)}</label>'
                 f'<input id="nonce" type="text" name="nonce" value="" tabindex="-1" autocomplete="off"></div>'
-                f'<button type="submit">Keep me posted</button>'
+                f'<button type="submit" data-umami-event="signup">Keep me posted</button>'
                 f'<altcha-widget challengeurl="{e(C.ALTCHA_CHALLENGE_URL)}" auto="onsubmit" hidelogo hidefooter>'
                 f'</altcha-widget><p class="note check">{e(C.SIGNUP_CHECK)}</p></form>'
                 f'<noscript><p class="note">{e(C.SIGNUP_NOSCRIPT)}</p></noscript>'
@@ -659,7 +671,7 @@ def signup():
 def footer(md_path):
     """The footer. md_path is the page's Markdown version; None (the not-found page has none) leaves that link out."""
     privacy = contact_html(C.PRIVACY)
-    md_link = f' &middot; <a href="{md_path}">This page as Markdown</a>' if md_path else ""
+    md_link = f' &middot; <a href="{md_path}" data-umami-event="markdown">This page as Markdown</a>' if md_path else ""
     return f"""<footer><div class="wrap">
 <span>{CLAW}Draconyx, a language designed by <a href="https://www.linkedin.com/in/filippofadda/" rel="author">Filippo F. Fadda</a>.</span>
 <span><a href="{C.CHANGELOG_URL}">Changelog</a> &middot; <a href="{C.BLOG_URL}">Blog</a>{md_link} &middot; <a href="/llms.txt">llms.txt</a></span>
@@ -1024,7 +1036,7 @@ def build_blog_html(posts):
 <p class="eyebrow">Blog</p>
 <h1>{e(C.BLOG_HEADLINE)}</h1>
 <p class="sub">{e(C.BLOG_LEDE)}</p>
-<p class="feedlink"><a href="{BLOG_FEED}">{e(C.BLOG_FEED_LINK)}</a></p>
+<p class="feedlink"><a href="{BLOG_FEED}" data-umami-event="feed">{e(C.BLOG_FEED_LINK)}</a></p>
 </div></div>
 
 <section id="posts"><div class="wrap">
@@ -1050,7 +1062,7 @@ def build_post_html(post):
 <section id="post"><div class="wrap">
 <article class="post">
 {post["html"]}</article>
-<p class="post-foot"><a href="{C.BLOG_URL}">{e(C.BLOG_BACK)}</a> &middot; <a href="{BLOG_FEED}">{e(C.BLOG_FEED_LINK)}</a></p>
+<p class="post-foot"><a href="{C.BLOG_URL}">{e(C.BLOG_BACK)}</a> &middot; <a href="{BLOG_FEED}" data-umami-event="feed">{e(C.BLOG_FEED_LINK)}</a></p>
 </div></section>
 
 {signup()}</main>
