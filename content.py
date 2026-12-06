@@ -36,7 +36,7 @@ HERO = {
     "subhead": (
         "Python, Rust and Go were designed for a human at a keyboard. Draconyx was designed for the "
         "model in the loop: errors that come back as data, edits addressed by name and checked before they land, "
-        "laws that are checked, not trusted, and every global a function reaches printed in its outline."
+        "types whose rules the build proves, and every global a function reaches printed in its outline."
     ),
 }
 
@@ -79,7 +79,7 @@ REASONS = [
         "sample": ("json", """$ drx check pkg --json
 {"code": "AX0234", "severity": "error",
  "message": "unresolved name `add_amount`",
- "primary_span": {"file": "src/money.ax", "start": [9,5], "end": [9,15],
+ "primary_span": {"file": "money.ax", "start": [9,5], "end": [9,15],
                   "bytes": [192,202]},
  "secondary_spans": [],
  "explanation": "a name resolves lexically: enclosing bindings, ...",
@@ -88,7 +88,7 @@ REASONS = [
    "description": "replace `add_amount` with `add_amounts`",
    "consequence": "`add_amounts` names the def `pkg.money.add_amounts`"}],
  "help": ["did you mean `add_amounts`?"]}""",
-                   "Real compiler output, trimmed."),
+                   "Compiler output, trimmed."),
         "cites": ["25-tooling:8-45", "25-tooling:84-123", "25-tooling:188-210", "26-agent-interface:620-645"],
     },
     {
@@ -108,7 +108,7 @@ REASONS = [
         "ships": "Ships today in `drx serve` and `drx rpc`. The daemon re-reads the workspace before every write, "
                  "so a write whose `base` predates an edit made outside it is refused, and it stages every changed "
                  "file before replacing any. A write adds the plain `use` line a new name needs in the same "
-                 "transaction, and nested members (variants, operations, laws) are spliced canonically by name.",
+                 "transaction, and each function inside a concept is spliced canonically by name.",
         "unlike": "Python, Rust and Go define no such write interface. Agents patch text by string "
                   "match, diff hunks or range-keyed LSP edits. Codemod tools (LibCST, rust-analyzer "
                   "SSR) are add-ons with no tree-hash precondition, no type check before the bytes land and no "
@@ -156,7 +156,7 @@ REASONS = [
         "sample": ("drx", """$ drx check plan
 
 
-┃ ERROR  src/main.ax, line 10
+┃ ERROR  main.ax, line 10
 ┃
 ┃     main() -> None:
 ┃     ^^^^
@@ -166,7 +166,7 @@ REASONS = [
 ┃
 ┃ `main` calls `run_generated_plan` on line 11, which calls
 ┃ `sell` on line 8, which uses `$sales` on line 19 of
-┃ src/shop.ax.
+┃ shop.ax.
 ┃
 ┃ Bind it in `main`, as in
 ┃ `shop.$sales: FileLedger = FileLedger(path = "sales.log")`.
@@ -183,19 +183,19 @@ REASONS = [
         "title": "Prompt injection meets the type checker.",
         "body": [
             "`Tainted<T>` is a type of the standard library. Model completions, console input, network reads and "
-            "process arguments are `Tainted` at their standard-library signatures, and nothing becomes `Tainted` "
-            "on its own: the program marks its own text with `taint`. A `Tainted` value where a plain type is "
+            "process arguments are `Tainted` at their standard-library signatures, and the program never makes "
+            "one: a `Tainted` value comes only from outside. A `Tainted` value where a plain type is "
             "expected is compile error AX1001, as any value of the wrong type is, and every parameter that steers "
             "what the program does is such a position: a prompt's instruction, SQL identifiers, the folder a file "
             "system is narrowed to.",
-            "Code outside the standard library cannot open a `Tainted`, so the only way out is `validate`, into a refinement type: the same type with a named rule, as in "
+            "Code outside the standard library cannot open a `Tainted`, so the only way out is `validate`, into a checked type: a base type with a named rule, as in "
             "`type Email extend String when email_is_valid`. So every place untrusted text becomes trusted is one call you "
             "can grep for. How it checks the value is under Safety and effects, in the `validate` card.",
         ],
         "ships": "Ships today: the sources marked untrusted, including started programs and `sandboxed` and `isolated` "
                  "foreign calls; the check at every argument, field, return, binding and collection element; the "
                  "prompt-instruction barrier; and `validate` as the way out. Not built yet: `Tainted<T>` and "
-                 "`Secret<T>` as types of the standard library, `taint` and `keep_secret`, and AX1001 as the report.",
+                 "`Secret<T>` as types of the standard library, `keep_secret`, and AX1001 as the report.",
         "unlike": "Python, Go and Rust treat model output as a plain string. A newtype can imitate "
                   "a taint marker by convention, but the standard library never marks its sources and nothing "
                   "makes code go through the check. Python's `LiteralString` and Java's Error Prone "
@@ -219,49 +219,6 @@ summarize(take email: Tainted<String>) -> Prompt:
         "cites": ["12-services-di-permissions:599-658"],
     },
     {
-        "id": "laws",
-        "state": "ships",
-        "title": "Laws are checked. Not trusted.",
-        "body": [
-            "Concepts carry algebraic laws as syntax, and a law with no mode is checked. `drx test` "
-            "synthesizes a property test for it, draws inputs from a fixed seed, shrinks any failure to a "
-            "minimal counter-example and records it in a regression file that later runs replay first. "
-            "A violation fails the run, and a release build refuses to build until every checked law passes. "
-            "Skipping a law takes an explicit `trust`, and the test run reports each trusted law as unverified.",
-            "A type is a member of a concept when it has the concept's functions; laws say how those functions "
-            "must behave. A violation names the values that break the law and every place in the package that "
-            "relies on it. An obligation the toolchain could not evaluate is reported as a “coverage shortfall” "
-            "naming its cause, never as a pass, and fails the run unless `--allow-unsupported` is given; a "
-            "`todo()` body gets its own `UNIMPLEMENTED` verdict instead of a fake failure.",
-        ],
-        "ships": "Ships today: `drx test` and `drx verify` run every checked law, example and test and report the "
-                 "values that break a law, a release build proves the laws marked `proven` or refuses to build, and "
-                 "the violation report names each place resting on the law and offers exactly two repairs.",
-        "unlike": "Python, Rust and Go state laws like Ord/Hash consistency only in documentation; "
-                  "the compiler never sees them. Property testing is a third-party library (Hypothesis, "
-                  "proptest) or, in Go, stdlib testing/quick and fuzzing, and someone must restate each law as a "
-                  "test by hand.",
-        "sample": ("draconyx", """\"\"\" Values with an `add` that can be regrouped and a `zero` that changes nothing. \"\"\"
-concept Monoid<T>:
-    add(left: T, right: T) -> T
-    zero() -> T
-    law associative(left: T, middle: T, right: T) checked:
-        add(left = add(left = left, right = middle), right = right) == add(left = left, right = add(left = middle, right = right))
-    law identity(value: T) checked:
-        add(left = value, right = zero()) == value
-
-\"\"\" Finds the middle value of `values` once they are sorted.
-
-    * values: the values, in any order
-\"\"\"
-median(values: List<Float>) -> Float:
-    todo()  // verdict UNIMPLEMENTED, not a failure
-
-example median(values = [1.0, 3.0, 2.0]) == 2.0""",
-                   "A concept with two checked laws, and an example on a function whose body is `todo()`."),
-        "cites": ["13-law-verification:4-96", "13-law-verification:339-363", "13-law-verification:524-539", "10-abstractions:83-102", "10-abstractions:230-252"],
-    },
-    {
         "id": "calls",
         "state": "ships",
         "title": "Every named call tells the truth.",
@@ -269,7 +226,7 @@ example median(values = [1.0, 3.0, 2.0]) == 2.0""",
             "Named arguments are mandatory whenever a declared function with two or more arguments is called by its "
             "name; an unlabelled one is AX0256 unless it is a name matching its label, and the error lists the "
             "callee's labels. Ownership is spelled at both ends of a call: unmarked is read-only, `borrow` is "
-            "exclusive mutation, `take` consumes, and a function written with `auto` takes whichever verb the "
+            "exclusive mutation, `take` consumes, `clone` hands over a copy and keeps the original, and a function written with `auto` takes whichever verb the "
             "caller spells. A wrong verb is AX0306, "
             "a consumption left unspelled is AX0321, and using a value after it moved is AX0312.",
             "Called by its name, a declared function can't have its arguments swapped by position, a mislabelled "
@@ -287,9 +244,48 @@ example median(values = [1.0, 3.0, 2.0]) == 2.0""",
                   "Python's keywords are optional unless the author opts in. Rust marks `&mut` but not a move, and method calls auto-borrow "
                   "their receiver unmarked. Go passes slices, maps and pointers unmarked while the callee "
                   "mutates through them.",
-        "sample": ("draconyx", """open(url: String, timeout: Duration) -> Connection
-close(take conn: Connection) -> None
-send(borrow conn: Connection, request: Request) -> None
+        "sample": ("draconyx", """module pings
+
+use console.print
+
+\"\"\" A request sent over a connection. \"\"\"
+type Request:
+    path: String
+
+\"\"\" An open connection and the requests sent on it. \"\"\"
+type Connection:
+    url: String
+    timeout_seconds: Int
+    sent: List<Request>
+
+\"\"\" An address with nothing in it. \"\"\"
+type NoAddress extend Error:
+    override message: String = "The address is empty."
+
+\"\"\" Opens a connection to `url`.
+
+    * url: the address to connect to
+    * timeout_seconds: how long to wait for an answer, in seconds
+\"\"\"
+open(url: String, timeout_seconds: Int) -> Connection:
+    if url == "": fail NoAddress()
+
+    Connection(clone url, timeout_seconds, sent = [])
+
+\"\"\" Closes `conn`, which the call uses up.
+
+    * conn: the connection to close
+\"\"\"
+close(take conn: Connection) -> None:
+    print("Closed {conn.url}.")
+
+\"\"\" Sends `request` on `conn`.
+
+    * conn: the connection, which the call changes
+    * request: the request to send
+\"\"\"
+send(borrow conn: Connection, request: Request) -> None:
+    push(list = borrow conn.sent, item = clone request)
 
 \"\"\" Opens a connection to `address`, sends `ping` once and closes it.
 
@@ -297,10 +293,10 @@ send(borrow conn: Connection, request: Request) -> None
     * ping: the request to send
 \"\"\"
 ping_once(address: String, ping: Request) -> None:
-    conn = ^open(url = address, timeout = seconds(5))    // a failure goes up to the caller
-    ^send(borrow conn, request = ping)                    // mutation is spelled here
-    close(take conn)                                      // consumption is spelled here
-    close(take conn)                                      // AX0312: use of moved value `conn`""",
+    conn = ^open(url = address, timeout_seconds = 5)    // a failure goes up to the caller
+    send(borrow conn, request = ping)                   // mutation is spelled here
+    close(take conn)                                    // consumption is spelled here
+    close(take conn)                                    // AX0312: use of moved value `conn`""",
                    "What happens to each argument, and which calls can fail, read off the call lines."),
         "cites": ["05-syntax-conventions:3-4", "04-core-language:290-311", "04-core-language:1992-2004", "04-core-language:2030-2046", "04-core-language:2127-2162", "07-memory-model:376-413"],
     },
@@ -325,7 +321,13 @@ ping_once(address: String, ping: Request) -> None:
                   "Go hands you `err` and hopes you check it. Rust comes closest, but `catch_unwind` can catch a panic "
                   "on the spot, and an unreachable arm is only a warn-by-default lint. In Draconyx a redundant arm is "
                   "a hard error.",
-        "sample": ("draconyx", """use console.print
+        "sample": ("draconyx", """module receipts
+
+use console.print
+
+\"\"\" An amount of money, in cents. \"\"\"
+type Money:
+    cents: Int
 
 \"\"\" A payment the bank has not answered yet. \"\"\"
 type Pending
@@ -351,7 +353,7 @@ label(payment: Pending) -> String:
     * payment: the authorized payment
 \"\"\"
 label(payment: Authorized) -> String:
-    "authorized {payment.amount}"
+    "authorized {payment.amount.cents} cents"
 
 \"\"\" Writes the state of every payment of the day on the receipt.
 
@@ -391,9 +393,9 @@ main() -> None:
    "authority": ["read: the workspace source tree",
      "read: the synthesized standard library",
      "write: workspace source under the package root",
-     "write: derived state under the package root's .draconyx/ (law verdicts, compiled summaries)",
+     "write: derived state under the package root's .draconyx/ (test verdicts, compiled summaries)",
      "no network", "no home directory", "no process spawning"]}}""",
-                   "Real daemon handshake, abridged."),
+                   "The daemon's handshake, abridged."),
         "cites": ["26-agent-interface:30-79", "26-agent-interface:138-186", "25-tooling:786-791", "32-agent-conformance:468-489"],
     },
     {
@@ -435,15 +437,15 @@ LOOP = [
     ("Generate", "The model writes one definition, addressed by its name."),
     ("Check", "The whole program is checked before a single byte lands."),
     ("Verdict", "Errors come back as data: a stable code, exact spans, ranked fixes."),
-    ("Repair", "The model applies the fix, or reads the counter-example a law produced."),
+    ("Repair", "The model applies a ranked fix and sends the definition back to be checked."),
 ]
 
 # The whole language: (group title, [(name, pitch, status)]). status: ships | partial | specified.
 FEATURE_GROUPS = [
     ('Types and algebra', [
-        ('Concepts: named, but never declared', "Write the functions and the type has the concept. No impl blocks, and no two modules can give one type two meanings.", 'ships'),
+        ('Concepts: named, but never declared', "Write the functions and the type satisfies the concept. No impl blocks, and no two modules can give one type two meanings.", 'ships'),
         ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'partial'),
-        ('Algebraic laws as code, property-tested by default', 'In C++ and Rust, associativity is a line in the docs. In Draconyx it is a `law` line in a concept, and a type that breaks it fails `drx test` with a shrunk counter-example.', 'ships'),
+        ('Checked types: a rule the build proves', "A checked type is a base type with a named rule, as in `type Percent extend Int when percent_is_valid`. The build proves the rule wherever a value enters the type and refuses an assignment the code does not prove; an `if` that checks the rule proves it for the lines after it. Only raw memory the program trusts is checked while it runs.", 'partial'),
         ('Dispatch on what a type can do', 'Write one function with an arm for each concept. The compiler picks the arm by the functions a type has, and checks that the arms cover every type the function takes.', 'ships'),
         ('Generics that infer the hard parts', 'Variance and const-generic shapes are worked out by the compiler, not annotated by the model.', 'ships'),
         ('Calling itself unchanged is a build error', "A function that calls itself with its parameters unchanged, by its name or through its operator (`left - right` inside `sub`), is a build error on any path, even when another path ends. Recursion with changed values is allowed. Rust, Swift and Clang (with `-Wall`) warn only when every path calls itself; Java never warns.", 'partial'),
@@ -460,16 +462,16 @@ FEATURE_GROUPS = [
         ('Move-only channels and a fair, replayable `select`', 'Every message exists in exactly one place at a time, and `select` timeouts run on a Clock you can fast-forward in tests.', 'ships'),
         ('Actors and let-it-crash supervision', 'Erlang-style actors under supervision trees that restart what crashed, with no exceptions anywhere.', 'ships'),
         ('Remote values that cannot hide the network', 'In Draconyx a network call never looks like a local call: `remote` is in the type, and reading a remote value as if it were local is a compile error.', 'ships'),
-        ('Bundled distributed runtime', "Cluster membership and failure detection are in the standard library: a program starts a `ClusterNode` with the discovery it chooses, such as `LanMulticast`, a DNS name or a list of seeds, and CRDTs are ordinary types: no ZooKeeper, no Consul, no sidecar.", 'partial'),
+        ('Bundled distributed runtime', "Cluster membership and failure detection are in the standard library: a program starts its node with `init(discovery = ...)`, given the discovery it chooses, such as `LanMulticast(port = 7946)`, a DNS name, a list of seeds or one it writes, and CRDTs are ordinary types: no ZooKeeper, no Consul, no sidecar.", 'partial'),
         ('Raft consensus as an ordinary type', '`Replicated<T, n>` keeps a value on a quorum of `n` nodes with linearizable reads and writes, inside the program: no external coordinator.', 'specified'),
         ('Live code swap in development, with checked state migration', 'In development, a running program loads a new version of a module beside the old one. The swap point is proven safe, state is handed over as a linear move, and migrations are functions the compiler checks. Release builds restart instead; the unikernel never swaps.', 'partial'),
-        ('Native binaries', '`drx build` produces a native executable through the Rust bootstrap compiler\'s own code generator. The spec names one back end for the language, LLVM: `dev` and `test` builds run it without the optimizer, `release` and `proof` with it.', 'ships'),
+        ('Native binaries', "`drx build` produces a native executable through the compiler's own LLVM back end, written in Draconyx. It is the one back end the spec names: `dev` and `test` builds run it without LLVM's optimizer, `release` and `proof` with it.", 'ships'),
         ('An LLVM back end written in Draconyx', 'A code generator written in the language itself that lowers checked programs to LLVM, so that the compiler can build itself, and every program, with no Rust inside.', 'partial'),
         ('Unikernel and WebAssembly targets', 'The same source targets a unikernel that needs no OS underneath, or a WebAssembly module.', 'specified'),
     ]),
     ('Safety and effects', [
-        ('`Tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls give a `Tainted` value, and the program's own text becomes one only through `taint`. Passing one to a plain parameter, or to a prompt's instruction slot, is compile error AX1001.", 'partial'),
-        ('`validate`: the way out of `Tainted` is a check', "`validate` lets a `Tainted` value into a refinement type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'specified'),
+        ('`Tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls give a `Tainted` value, and the program never makes one. Passing one to a plain parameter, or to a prompt's instruction slot, is compile error AX1001.", 'partial'),
+        ('`validate`: the way out of `Tainted` is a check', "`validate` lets a `Tainted` value into a checked type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'specified'),
         ('`trust` blocks: unsafe code, held to seven powers', "Draconyx has no `unsafe`. `trust` unlocks exactly seven operations the compiler cannot check, such as calling a trusted function, making a raw pointer or reading through one with `@pointer`, and nothing else: inside a `trust:` block, ownership and borrow checks still run. `drx audit trust` lists every trusted block with its module, location and code hash, and the doc of the function around it says what it vouches for.", 'ships'),
         ('With blocks: one keyword for receiver, destructuring and scoped release', "One `with` covers Python's context managers, Rust's RAII and multi-value destructuring, even at the end of a pipeline.", 'ships'),
     ]),
@@ -479,8 +481,9 @@ FEATURE_GROUPS = [
         ('`jit`: captured and fused array code', '`jit` is a function transform in the same family as `grad` and `vmap`: it captures a computation as a lazy array graph and fuses it, and it composes with both.', 'specified'),
         ('`comptime`: a call the build runs', "The word `comptime` before a call makes the build run it, with all it calls, "
          "and the word stands nowhere else. A comptime call can give a value, a type, a type's fields, a function's "
-         "parameters or new declarations, each checked as if it were written. Inside one, types, functions and modules "
-         "are values that std's `reflect` describes, and code can be read but never built, so there are no macros. A "
+         "parameters, new declarations or code in its place, each checked as if it were written. Inside one, types, "
+         "functions, modules and code are values that std's `reflect` describes, and a command in a function's doc can "
+         "replace that function, but nothing you wrote is edited and no rule is added to the grammar. A "
          "library can check an SQL query written as a template, an interpolated string whose values are kept apart, while the program builds, as SQLx does for Rust.",
          'specified'),
     ]),
@@ -493,7 +496,6 @@ VERSUS = [
     ("Edits addressed by definition name, type-checked before they're written.", ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
     ('Compiler-computed map of the globals each function reaches, through the whole call chain.', ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
     ('Model output typed untrusted at its standard-library source.', ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
-    ("Algebraic laws property-tested by default by the compiler's own test command.", ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
     ('Named arguments required at every multi-argument call of a declared function by its name.', ['yes', 'part', 'no', 'no', 'no', 'no', 'no', 'no', 'part', 'no', 'no', 'no', 'part']),
     ('Mutation and moves spelled in the argument list of every call.', ['yes', 'no', 'no', 'no', 'part', 'part', 'part', 'no', 'part', 'part', 'no', 'no', 'part']),
     ('Missing and redundant match arms both rejected, on every match.', ['yes', 'no', 'part', 'part', 'part', 'part', 'part', 'no', 'part', 'yes', 'no', 'part', 'no']),
@@ -555,7 +557,7 @@ NAME = [
     "Draconyx (“dragon claw”) is a Late Jurassic ornithopod dinosaur from Portugal: a real creature.",
     "Its first half, Latin draco from Greek drákōn, is also the name of Draco, who around 621 BC gave Athens its first "
     "written laws: rules set down in public for every citizen to read, instead of kept and interpreted by "
-    "a few. That is the idea here, laws written in the code and enforced by the machine.",
+    "a few. That is the idea here, rules written in the code and enforced by the machine.",
     "Athens inscribed its laws on rotating wooden tablets called axones. When Draco's homicide law was "
     "republished in 409/8 BC, the stone copy was headed “first axon”. Draconyx source files end in `.ax`.",
     "And yes, draconian: about correctness, so your agents don't have to be.",

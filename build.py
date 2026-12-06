@@ -61,6 +61,17 @@ SAME_AS = ["https://github.com/draconyx-ai"]
 # and its published posts after these.
 PAGES = ["/", C.OPINIONS_URL, C.CHANGELOG_URL, C.PRIVACY_URL]
 MECH_LEDE = "Real mechanisms, each one enforced by the toolchain."
+# The reasons' heading counts C.REASONS, so adding or removing a reason never leaves the number behind: counted()
+# writes it over the number the page's heading spells.
+NUMBER_WORDS = {7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve"}
+REASONS_HEADING = f"{NUMBER_WORDS[len(C.REASONS)]} unfair advantages"
+
+
+def counted(page):
+    """The page with its reasons' heading saying how many reasons there are."""
+    return re.sub(r"\b[A-Z][a-z]+ unfair advantages\b", REASONS_HEADING, page, count=1)
+
+
 e = html.escape
 # The signup form's bot check (README, "Signup form"): the ALTCHA widget, MIT, pinned. It is dist/altcha.umd.cjs of the
 # npm package altcha@2.3.0, byte-identical to the altcha.umd.js that listmonk v6.2.0 serves; licence alongside.
@@ -96,8 +107,8 @@ def quote(text):
 
 
 # The language's keywords in the ruled syntax (no def or let; concepts; take; comments start with //).
-KEYWORDS = {"concept", "law", "checked", "example", "take", "borrow", "clone", "endorse", "trust", "match",
-            "type", "any", "if", "else", "for", "in", "return", "when", "otherwise", "fail", "use", "yield", "super", "extend", "const", "proven"}
+KEYWORDS = {"concept", "example", "take", "borrow", "clone", "share", "trust", "match", "module", "override", "abstract",
+            "type", "any", "if", "elif", "else", "for", "in", "return", "when", "otherwise", "fail", "use", "yield", "super", "extend", "const"}
 # A Draconyx line in pieces: a closed """ text (a one-line doc), a """ left open to the end of the line (a doc that
 # goes on below, down to the line holding the closing """), a "string", or a // comment to the end of the line.
 # Found left to right, so a // inside a string is text.
@@ -462,7 +473,7 @@ def build_html(posts=()):
     spec = f'<a class="btn" href="{e(C.SPEC_PDF)}">Read the spec (PDF)</a>' if C.SPEC_PDF else ""
 
     description = ("Draconyx is a programming language designed for AI coding agents. Its compiler gives structured "
-                   "diagnostics with edits and checks laws by default.")
+                   "diagnostics with edits and proves the rules of its checked types.")
     return head(TITLE, description, "/", SITE_NAME, f"{C.HERO['headline']} A programming language designed for its AI author.",
                 verify=True, css=HOME_BLOG_CSS if posts else "", extra=structured_data(description)) + topbar("/") + f"""<main id="main">
 <div class="hero"><div class="wrap">
@@ -509,7 +520,7 @@ def build_html(posts=()):
 <section id="language"><div class="wrap">
 <p class="kicker">The whole language</p>
 <h2>Built for agents. Complete for everything else.</h2>
-<p class="lede">One language from the type system to the cluster: ownership without a garbage collector, concepts with laws, structured concurrency, remote values, a numerical core. Every card says exactly where it stands.</p>
+<p class="lede">One language from the type system to the cluster: ownership without a garbage collector, checked types, structured concurrency, remote values, a numerical core. Every card says exactly where it stands.</p>
 <div class="fgroups">{fgroups}</div>
 </div></section>
 
@@ -1353,7 +1364,7 @@ def main():
     for name in ("favicon.ico", "apple-touch-icon.png"):
         shutil.copyfile(os.path.join(HERE, "assets", name), os.path.join(OUT, name))
     files = {
-        "index.html": build_html(posts), "index.md": build_md(posts), "llms.txt": build_llms(posts), "favicon.svg": FAVICON,
+        "index.html": counted(build_html(posts)), "index.md": counted(build_md(posts)), "llms.txt": build_llms(posts), "favicon.svg": FAVICON,
         "robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n",
         "sitemap.xml": build_sitemap(posts),
         f"{INDEXNOW_KEY}.txt": INDEXNOW_KEY,
