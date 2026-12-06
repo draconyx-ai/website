@@ -67,7 +67,8 @@ REASONS = [
             "the fact about the program that the edit makes true.",
             "When a name, a label or a field doesn't resolve, the spec's “hallucination contract” requires ranked candidates "
             "to come back as `maybe` edits. A model repairs from data instead of parsing prose. "
-            "`drx explain` answers for every code the toolchain can emit, and a test enforces it.",
+            "`drx explain` answers for every code in the catalogue, and a check that hits a code with no entry stops "
+            "with an error.",
         ],
         "ships": "Ships today: the JSON channel, the ownership checker's two-file edits with consequences, ranked candidates "
                  "(by fit at the use site, then edit distance, then import cost) for unknown names, labels and fields, "
