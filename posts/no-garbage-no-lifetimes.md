@@ -1,9 +1,8 @@
 ---
-title: "Memory without a collector and without lifetimes"
+title: "No garbage collector, no lifetimes: how Draconyx manages memory"
 date: 2026-12-05
 summary: "C hands memory to the programmer, and most serious security bugs follow. A garbage collector takes it back, and pays in memory, in pauses and in files it does not close. Rust's borrow checker proves memory safe before the program runs, and asks for lifetimes in return. Draconyx keeps the proof and drops the lifetimes: every call says what happens to each argument, and the compiler works out how long every borrow lasts."
 tags: design, memory, ownership
-draft: true
 ---
 
 A program sells a book, prints a receipt, and is done with both. Someone has to give back the memory they used. Who,
