@@ -427,7 +427,7 @@ STATS = [
     ("384k", "lines of compiler written in Draconyx."),
     ("352", "diagnostic codes, each explained."),
     ("12", "compiler packages, all written in Draconyx."),
-    ("526", "design rulings ratified."),
+    ("693", "design rulings ratified."),
 ]
 
 # The loop the language is built for (spec 01-vision:71: generate, observe, repair).
@@ -570,7 +570,7 @@ STATUS = [
     ("Diagnostics", "352 codes in use, each with an explain entry."),
     ("Self-hosting", "The whole compiler is written in Draconyx: 12 packages, from the lexer to the LLVM back end, about 384,000 lines, with no Rust left. It builds itself, and its second and third builds of itself are the same bytes. The binaries `drx build` makes come from its own LLVM back end."),
     ("Native code", "`drx build` compiles a package to a native binary through LLVM. As of 5 December 2026, all 391 programs of the test corpus print and exit exactly as expected, byte for byte."),
-    ("Design record", "526 design rulings ratified; four example packages: an online shop, a JSON reader, FlashAttention and a native bridge; a gallery of 20 common patterns written beside C++, Zig, Java and Elixir; and a 22,490-line standard library written in Draconyx."),
+    ("Design record", "693 design rulings ratified; four example packages: an online shop, a JSON reader, FlashAttention and a native bridge; a gallery of 20 common patterns written beside C++, Zig, Java and Elixir; and a 22,490-line standard library written in Draconyx."),
     ("Release", "In development, first commit 20 July 2026. The compiler is now written entirely in Draconyx; it has no public release yet."),
 ]
 
