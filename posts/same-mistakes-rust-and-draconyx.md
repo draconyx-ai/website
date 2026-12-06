@@ -62,7 +62,7 @@ A parameter called `quantity`, used as `quantitty`.
 </figure>
 <figure>
 <p class="lang">Draconyx</p>
-<pre tabindex="0" role="region" aria-label="Draconyx: src/shop.ax"><code><span class="k">module</span> shop
+<pre tabindex="0" role="region" aria-label="Draconyx: shop.ax"><code><span class="k">module</span> shop
 <span></span>
 <span class="s">""" Works out what `quantity` items at `price` cost.</span>
 <span></span>
@@ -74,7 +74,7 @@ total(price: Int, quantity: Int) -&gt; Int:
 <p class="cap">drx says:</p>
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check shop
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/shop.ax, line 9</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">shop.ax, line 9</span>
 <span></span>
     <span style="color:#afd7ff">price</span> * <span style="color:#afd7ff">quantitty</span>
             <span style="color:#cd3131">^^^^^^^^^</span>
@@ -134,7 +134,7 @@ A price written as text where a number is expected.
 </figure>
 <figure>
 <p class="lang">Draconyx</p>
-<pre tabindex="0" role="region" aria-label="Draconyx: src/shop.ax"><code><span class="k">module</span> shop
+<pre tabindex="0" role="region" aria-label="Draconyx: shop.ax"><code><span class="k">module</span> shop
 <span></span>
 <span class="s">""" Works out what `quantity` items at `price` cost.</span>
 <span></span>
@@ -150,7 +150,7 @@ checkout() -&gt; Int:
 <p class="cap">drx says:</p>
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check shop
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/shop.ax, line 13</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">shop.ax, line 13</span>
 <span></span>
     <span style="color:#5fafff">total</span>(<span style="color:#afd7ff">price</span> = <span style="color:#87d787">"12"</span>, <span style="color:#afd7ff">quantity</span> = <span style="color:#ff875f">3</span>)
                   <span style="color:#cd3131">^^^^</span>
@@ -243,7 +243,7 @@ cards.
 </figure>
 <figure>
 <p class="lang">Draconyx</p>
-<pre tabindex="0" role="region" aria-label="Draconyx: src/shop.ax"><code><span class="k">module</span> shop
+<pre tabindex="0" role="region" aria-label="Draconyx: shop.ax"><code><span class="k">module</span> shop
 <span></span>
 <span class="s">""" A book the shop sells. """</span>
 <span class="k">type</span> Book:
@@ -294,7 +294,7 @@ checkout() -&gt; List&lt;String&gt;:
 <p class="cap">drx says:</p>
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check shop
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/shop.ax, line 48</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">shop.ax, line 48</span>
 <span></span>
     <span style="color:#5fd7d7">Bookmark</span>(<span style="color:#afd7ff">name</span> = <span style="color:#87d787">"Bookmark"</span>, <span style="color:#afd7ff">price</span> = <span style="color:#ff875f">2</span>)])
     <span style="color:#cd3131">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>
@@ -376,7 +376,7 @@ A greeting sent twice, when sending takes it.
 </figure>
 <figure>
 <p class="lang">Draconyx</p>
-<pre tabindex="0" role="region" aria-label="Draconyx: src/mail.ax"><code><span class="k">module</span> mail
+<pre tabindex="0" role="region" aria-label="Draconyx: mail.ax"><code><span class="k">module</span> mail
 <span></span>
 <span class="s">""" Sends `message` and counts the bytes that went out.</span>
 <span></span>
@@ -394,7 +394,7 @@ notify() -&gt; Int:
 <p class="cap">drx says:</p>
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check mail
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/mail.ax, line 14</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">mail.ax, line 14</span>
 <span></span>
     <span style="color:#afd7ff">second</span> = <span style="color:#5fafff">send</span>(<span style="color:#d787d7">take</span> <span style="color:#afd7ff">greeting</span>)
                   <span style="color:#cd3131">^^^^^^^^^^^^^</span>
@@ -461,7 +461,7 @@ A call of `total` that forgets the quantity.
 </figure>
 <figure>
 <p class="lang">Draconyx</p>
-<pre tabindex="0" role="region" aria-label="Draconyx: src/shop.ax"><code><span class="k">module</span> shop
+<pre tabindex="0" role="region" aria-label="Draconyx: shop.ax"><code><span class="k">module</span> shop
 <span></span>
 <span class="s">""" Works out what `quantity` items at `price` cost.</span>
 <span></span>
@@ -477,7 +477,7 @@ checkout() -&gt; Int:
 <p class="cap">drx says:</p>
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check shop
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/shop.ax, line 13</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">shop.ax, line 13</span>
 <span></span>
     <span style="color:#5fafff">total</span>(<span style="color:#afd7ff">price</span> = <span style="color:#ff875f">12</span>)
     <span style="color:#cd3131">^^^^^</span>
@@ -528,7 +528,7 @@ A local name in camelCase, the habit of JavaScript and Java.
 </figure>
 <figure>
 <p class="lang">Draconyx</p>
-<pre tabindex="0" role="region" aria-label="Draconyx: src/shop.ax"><code><span class="k">module</span> shop
+<pre tabindex="0" role="region" aria-label="Draconyx: shop.ax"><code><span class="k">module</span> shop
 <span></span>
 <span class="s">""" Adds a 20% tax to `price`.</span>
 <span></span>
@@ -540,7 +540,7 @@ with_tax(price: Int) -&gt; Int:
 <p class="cap">drx says:</p>
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check shop
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/shop.ax, line 8</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">shop.ax, line 8</span>
 <span></span>
     <span style="color:#afd7ff">totalPrice</span> = <span style="color:#afd7ff">price</span> + <span style="color:#afd7ff">price</span> / <span style="color:#ff875f">5</span>
     <span style="color:#cd3131">^^^^^^^^^^</span>
@@ -564,7 +564,7 @@ Rename it <span style="color:#afd7ff">total_price</span>, here and on line 9.
 rustc builds the code and warns. Its suggestion is marked as one that may be wrong, so `cargo fix` leaves the
 name as it is. drx refuses the name, and `drx fix` renames it on both lines:
 
-<pre tabindex="0" role="region" aria-label="Draconyx: src/shop.ax after drx fix"><code><span class="k">module</span> shop
+<pre tabindex="0" role="region" aria-label="Draconyx: shop.ax after drx fix"><code><span class="k">module</span> shop
 <span></span>
 <span class="s">""" Adds a 20% tax to `price`.</span>
 <span></span>
@@ -660,7 +660,7 @@ short ones for its closing lines; this is the first. drx prints one line per dia
 <span class="t-w">  </span><span class="t-nt">"severity"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"error"</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"message"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"`quantitty` is not a name this function knows."</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"primary_span"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">{</span>
-<span class="t-w">    </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"src/shop.ax"</span><span class="t-p">,</span>
+<span class="t-w">    </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"shop.ax"</span><span class="t-p">,</span>
 <span class="t-w">    </span><span class="t-nt">"start"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">9</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">13</span><span class="t-p">],</span>
 <span class="t-w">    </span><span class="t-nt">"end"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">9</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">22</span><span class="t-p">],</span>
 <span class="t-w">    </span><span class="t-nt">"bytes"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">201</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">210</span><span class="t-p">]</span>
@@ -670,7 +670,7 @@ short ones for its closing lines; this is the first. drx prints one line per dia
 <span class="t-w">  </span><span class="t-nt">"suggested_edits"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span>
 <span class="t-w">    </span><span class="t-p">{</span>
 <span class="t-w">      </span><span class="t-nt">"span"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">{</span>
-<span class="t-w">        </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"src/shop.ax"</span><span class="t-p">,</span>
+<span class="t-w">        </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"shop.ax"</span><span class="t-p">,</span>
 <span class="t-w">        </span><span class="t-nt">"start"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">9</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">13</span><span class="t-p">],</span>
 <span class="t-w">        </span><span class="t-nt">"end"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">9</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">22</span><span class="t-p">],</span>
 <span class="t-w">        </span><span class="t-nt">"bytes"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">201</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">210</span><span class="t-p">]</span>
@@ -682,7 +682,7 @@ short ones for its closing lines; this is the first. drx prints one line per dia
 <span class="t-w">    </span><span class="t-p">},</span>
 <span class="t-w">    </span><span class="t-p">{</span>
 <span class="t-w">      </span><span class="t-nt">"span"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">{</span>
-<span class="t-w">        </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"src/shop.ax"</span><span class="t-p">,</span>
+<span class="t-w">        </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"shop.ax"</span><span class="t-p">,</span>
 <span class="t-w">        </span><span class="t-nt">"start"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">9</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">13</span><span class="t-p">],</span>
 <span class="t-w">        </span><span class="t-nt">"end"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">9</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">22</span><span class="t-p">],</span>
 <span class="t-w">        </span><span class="t-nt">"bytes"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">201</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">210</span><span class="t-p">]</span>
@@ -691,7 +691,7 @@ short ones for its closing lines; this is the first. drx prints one line per dia
 <span class="t-w">      </span><span class="t-nt">"also"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span>
 <span class="t-w">        </span><span class="t-p">{</span>
 <span class="t-w">          </span><span class="t-nt">"span"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">{</span>
-<span class="t-w">            </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"src/shop.ax"</span><span class="t-p">,</span>
+<span class="t-w">            </span><span class="t-nt">"file"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"shop.ax"</span><span class="t-p">,</span>
 <span class="t-w">            </span><span class="t-nt">"start"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">3</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">],</span>
 <span class="t-w">            </span><span class="t-nt">"end"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">3</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">],</span>
 <span class="t-w">            </span><span class="t-nt">"bytes"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-mi">13</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-mi">13</span><span class="t-p">]</span>

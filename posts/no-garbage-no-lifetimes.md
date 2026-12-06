@@ -398,9 +398,10 @@ the two are checked against each other:
 | `show(book)` | It is lent to be read, and comes back unchanged: no verb is the common case. |
 | `restock(borrow book)` | It is lent to be changed, and nothing else may touch it meanwhile. |
 | `sell(take book)` | It is given away, and the caller can no longer use it. |
-| `copy = clone book` | A second, independent copy is made, on purpose. |
+| `stamp(clone book)` | The function gets a copy of its own, made on purpose, and the caller keeps the book. |
 
-`auto` before a parameter writes one function for all of them: it takes whichever verb the caller spells, and the
+`clone` also stands outside a call, `spare = clone shelf`, for a copy kept under a name of its own. `auto` before a
+parameter writes one function for all of them: it takes whichever verb the caller spells, and the
 compiler makes a copy of the function for each. There are two more verbs for when one owner is not enough, `share`
 for a value with several owners and `watch` for a reference that does not keep its value alive. There is no tracing
 garbage collector.
@@ -448,7 +449,7 @@ main() -> None:
     shelve(borrow shelf, book = take dune)   // the shelf changes and keeps the book
     print(greeting(customer = ada))          // ada is only read
     spare = clone shelf                      // a second shelf, made on purpose
-    print("{len(spare.books)} on the spare shelf")
+    print("{len(spare.books)} on the spare shelf.")
 
     print(dune.title)                        // refused: dune was given to the shelf
 ```

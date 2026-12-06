@@ -180,6 +180,11 @@ type Archive:
 
 """ A place that keeps sales. """
 concept Store:
+    """ Keeps `sale` in `store`.
+
+        * sale: the sale to keep
+        * store: where the sale is kept
+    """
     save(sale: Sale, borrow store: T) -> None
 
 """ Writes `sale` as the last line of the ledger.
@@ -203,7 +208,7 @@ save(sale: Sale, borrow store: Archive) -> None:
     * sales: the day's sales
     * store: where the sales are kept
 """
-close_day(sales: List<Sale>, borrow store: any T) -> None:
+close_day(sales: List<Sale>, borrow store: T) -> None:
     for sale in sales:
         save(sale, borrow store)
 
@@ -212,8 +217,8 @@ main() -> None:
     ledger = Ledger(lines = [])
     archive = Archive(rows = [])
 
-    close_day(sales, borrow ledger)
-    close_day(sales, borrow archive)
+    close_day(sales, store = borrow ledger)
+    close_day(sales, store = borrow archive)
 ```
 
 Five things make the owner question disappear.
@@ -224,8 +229,9 @@ with them, so there is no inside of a type for a function to be put in.
 **A function is free.** `save` is written in the module `sales`, next to the types it reads, and could as well be
 written in another module. The only placement question is the one every language has: which module.
 
-**A type joins a concept by having its functions.** `Ledger` and `Archive` are both `Store`s because a `save` is
-written for each. Neither type says so: there is no `implements`, no `impl Store for Ledger` and no instance
+**A type satisfies a concept when the concept's functions are written for it.** `Ledger` and `Archive` satisfy
+`Store` because a `save` is written for each, and `close_day` takes either, since all its body asks of the store is a
+`save`. Neither type says so: there is no `implements`, no `impl Store for Ledger` and no instance
 declaration, so behaviour can be added to a type without touching it. Go's interfaces work this way for methods;
 Draconyx does it for free functions.
 
@@ -237,8 +243,8 @@ receiver and neither comes first in a way that means anything, so there is nothi
 ownership and its return type, so the two `save`s are two functions, and each call picks by what it gives: here by the
 type of the store. CLOS and Julia choose a method from all the arguments too; in Draconyx the call also names every
 argument. Ownership is spelled at the call as well: an argument is
-read-only unless the call says `borrow`, to change it, or `take`, to consume it, so `close_day(sales, borrow ledger)`
-shows on its own line that the ledger changes and the sales do not.
+read-only unless the call says `borrow`, to change it, `take`, to consume it, or `clone`, to hand over a copy, so
+`close_day(sales, store = borrow ledger)` shows on its own line that the ledger changes and the sales do not.
 
 ## What this does not solve
 

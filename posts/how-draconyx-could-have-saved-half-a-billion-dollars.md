@@ -108,7 +108,7 @@ signed16_is_valid(number: Int) -> Bool:
 type Signed16 extend Int when signed16_is_valid
 ```
 
-`Signed16` is a refinement type: `Int` extended with a named rule. A `Signed16` is still an `Int`, and the rule holds
+`Signed16` is a checked type: `Int` extended with a named rule. A `Signed16` is still an `Int`, and the rule holds
 for every value of the type: it is the type's invariant, and it does the precondition's job too, since a function
 that gives a `Signed16` can only give one that fits. What makes it more than a contract is when it is checked. A
 value enters a `Signed16` only where the code proves the rule, and the proof is checked when the program is built, at
@@ -132,7 +132,8 @@ bias does not fit:
 
 ```draconyx
 """ The horizontal bias does not fit in 16 signed bits. """
-type BiasOutOfRange extend Error
+type BiasOutOfRange extend Error:
+    override message: String = "The horizontal bias does not fit in 16 bits."
 
 """ Gives `number` as a Signed16. Fails with BiasOutOfRange when it does not fit.
 
@@ -140,7 +141,7 @@ type BiasOutOfRange extend Error
 """
 fit_16_bits(number: Int) -> Signed16:
     if not signed16_is_valid(number):
-        fail BiasOutOfRange(message = "The horizontal bias does not fit in 16 bits.")
+        fail BiasOutOfRange()
 
     fitted: Signed16 = number
     fitted
@@ -152,11 +153,12 @@ fit_16_bits(number: Int) -> Signed16:
 horizontal_bias_16(bias: Float) -> Signed16:
     match whole = checked_to_int?(value = bias):
         ok   -> ^fit_16_bits(whole)
-        None -> fail BiasOutOfRange(message = "The horizontal bias is not a number in range.")
+        None -> fail BiasOutOfRange()
 ```
 
 `checked_to_int?` gives `None` for a value that is not a number or lies far outside `Int`'s range, and `fit_16_bits`
-checks the rule itself, which is the proof the compiler accepts. Now the failure is part of the function's contract,
+checks the rule itself: an `if` that checks the rule proves it for the lines after it, and that is the proof the
+compiler accepts. Now the failure is part of the function's contract,
 and every caller must handle `BiasOutOfRange` or pass it on: the build refuses a call that does neither. On Ariane 5
 that caller would have had to decide, in code a reviewer could read, what an alignment function that no longer
 mattered should do with a bias too large to send. Sending the nearest value 16 bits can hold, the best effort data
@@ -175,53 +177,17 @@ proof costs nothing while the program runs. Where it comes from a computation, a
 that check free. It makes it impossible to leave out on the strength of an argument the code cannot see, and it
 leaves no switch that removes it from the program that flies.
 
-## Laws: the reason becomes a claim the tools check
+## Best effort data, written in the code
 
-What Eiffel writes as a precondition or a class invariant is, in Draconyx, a refinement type like `Signed16`. A law is
-a third thing: an equation between calls, which the tools check before the program runs, on inputs drawn from its
-types every time the tests run, or for every input when the solver proves it.
+What Eiffel writes as a precondition or a class invariant is, in Draconyx, a checked type like `Signed16`. The same
+type carries the board's other lesson. "Do not allow any sensor, such as the inertial reference system, to stop
+sending best effort data": with a checked type, what the unit sends when the bias does not fit is a choice made in the
+code, where a reviewer reads it, and the build checks that every word sent fits.
 
-The refinement type refuses the unprotected conversion. Laws go after the reason the conversion was thought safe, the
-sentence in the justification document that the bias always fits. They add four things.
-
-- **The assumption becomes a claim the tools check.** "For every bias this rocket can reach, the word is the bias
-  itself" is a law, and its inputs are generated from its declared type on every test run. Nobody has to remember to
-  feed a trajectory into a simulator, which is the test the inquiry found was never run.
-- **The limit cannot stay unwritten.** Without a limit the claim is false, and the tests find that at once: the
-  generator draws numbers up to 9e18, NaN and the infinities on purpose. To make the law pass, the author must write
-  the rocket's limit in the source, as a type, under a name, beside the conversion.
-- **Reuse meets that name.** For Ariane 5 the limit is one constant. Change it, and the tests fail on the ground with
-  the number that does not fit, and a release build writes nothing.
-- **The protection itself is proven.** The solver of the release build proves, for every one of the 2^64 integers,
-  that the protected conversion keeps a count that fits.
-
-Here is the conversion with the rocket's limit as a type, and the two laws. The numbers are for illustration: the
-real constants of the flight software are not public.
+Here the alignment counts the bias in steps of the word, and the word holds at its nearest limit when the count does
+not fit:
 
 ```draconyx
-""" How much horizontal bias one step of the 16-bit word stands for. """
-const bias_per_step: Float = 0.5
-
-""" The largest horizontal bias on this rocket's trajectory while the alignment runs. """
-const max_horizontal_bias: Float = 12000.0      // from the trajectory data of Ariane 4
-
-""" Tells whether this rocket can reach `bias` while the alignment runs.
-
-    * bias: the horizontal bias checked
-"""
-flight_bias_is_valid(bias: Float) -> Bool:
-    -max_horizontal_bias <= bias and bias <= max_horizontal_bias
-
-""" A horizontal bias inside this rocket's trajectory data. """
-type FlightBias extend Float when flight_bias_is_valid
-
-""" Counts the steps of the 16-bit word that `bias` takes.
-
-    * bias: a horizontal bias inside the trajectory data
-"""
-steps_of(bias: FlightBias) -> Int:
-    to_int(bias / bias_per_step)
-
 """ Turns a count of steps into the 16-bit word. Holds the word at the nearest limit when the count does not fit.
 
     * steps: the horizontal bias, counted in steps of the word
@@ -233,63 +199,41 @@ word_of(steps: Int) -> Signed16:
 
         return -32768
 
-    word: Signed16 = steps              // proven: the rule's own check is just above
+    word: Signed16 = steps              // builds: the rule's own check is just above
     word
-example word_of(steps_of(max_horizontal_bias)) == steps_of(max_horizontal_bias)
-
-// Law 1. On this rocket the protection never has to act: the word is the count itself.
-law flight_bias_keeps_its_count(bias: FlightBias) checked:
-    word_of(steps_of(bias)) == steps_of(bias)
-
-// Law 2. The protection changes no count that fits, and the solver proves it for every Int.
-law a_count_that_fits_is_kept(steps: Int) proven:
-    signed16_is_valid(steps) ==> (word_of(steps) == steps)
 ```
 
-`word_of` holds the word at its limit instead of stopping, which is the board's own recommendation: a sensor must not
-stop sending its best data. Law 1 is the sentence that lived in the justification document. Law 2 is about the
-protection. The `example` line under `word_of` runs one exact call, at the edge of the range.
+Each value that enters `Signed16` here is proven. `32767` and `-32768` are written in the program, so the build checks
+them against the rule itself. `steps` enters only after the `if` that checks the rule. Take that `if` away, and
+`word: Signed16 = steps` no longer builds, on Ariane 4 as on Ariane 5: nothing in the code then proves that the count
+fits, and the build asks for the proof in the code rather than in a justification document.
 
-With the limit of Ariane 4, `drx test` passes the example and Law 1, on 256 generated biases that are the same on
-every machine, and `drx build --target release` proves Law 2. With the limit of Ariane 5, one line changes,
-`max_horizontal_bias` becomes 60000.0 in the illustration, and `drx test` fails at the example, on the ground:
+`word_of` never stops, which is the board's own recommendation. On Ariane 5 it would have sent 32767 instead of shutting
+the unit down: a wrong value, but a bounded one, named in the code, and the same in both units.
 
-```
-Witness violation: word_of, example at line 37
-  word_of(steps_of(max_horizontal_bias)) = 32767
-  expected                               = 120000
-```
+### What a checked type does not do
 
-The word stops at 32767 where the bias needs 120000 steps, and the report names the constant to look at. A generated
-bias that breaks Law 1 gives a report of the same shape: `Law violation`, the law's name, the bias, made as small as
-the run can, and the two sides. If Law 2 were false, say with a wrong limit in `word_of`, the release build would stop
-with `Proven law refuted` and the count that breaks it.
-
-### Where laws do not help
-
-- **A law checks the code against the limit that is written, not the limit against the rocket.** If nobody enters the
-  limit of Ariane 5, the law still passes. Draconyx can make the limit a named constant; it cannot make someone type
-  the right number. That was the real failure: nobody gave the unit the new trajectory.
-- **The bias is floating point, so its law is tested, not proven.** The solver covers integers and booleans, not
-  floating point. A test can miss: the values the toolchain builds inside a range stay close to the simplest one, so
-  it may never reach the far end of a wide range. That is why the example pins the edge with one exact call, which
-  cannot miss.
+- **It checks the code against the rule that is written, not the rule against the rocket.** `Signed16` states what
+  the flight data can carry, and the build makes every conversion say what happens when a bias does not fit. It
+  cannot know Ariane 5's trajectory. That was the real failure: nobody gave the unit the new trajectory.
 - **The type forces the out-of-range branch to exist; it does not write it.** If that branch fails and the failure
   reaches `main`, the unit stops, as it did in 1996. What keeps the rocket flying is a branch that holds the word at
-  its limit.
-- **No law knows that the alignment function had no purpose after lift-off.** It ran for about 40 seconds of flight
+  its limit, as `word_of` does.
+- **No type knows that the alignment function had no purpose after lift-off.** It ran for about 40 seconds of flight
   because Ariane 4 required it.
-- **No law touches the shutdown policy or the identical backup.** A proven law holds in both units, and so does a
-  wrong assumption.
-- **The diagnostic pattern read as flight data is a matter of types, not laws.** Two kinds of message need two types.
+- **No type touches the shutdown policy or the identical backup.** Both units run the same code, so they share every
+  choice in it, a right one or a wrong one.
+- **The diagnostic pattern read as flight data needs a type of its own.** Two kinds of message need two types, and a
+  `Signed16` alone cannot tell a bias from a diagnostic.
 
 ## Even with C inside
 
 Code the compiler cannot check, such as a call into a C library or a read through a raw pointer, goes in a `trust:`
-block. The programmer vouches for it, as with Rust's `unsafe`, but it unlocks only seven such
-operations, every other check still runs inside it, and `drx audit trust` lists every trusted block in a program.
+block. The programmer vouches for it, as with Rust's `unsafe`, but it unlocks only three things: a call of an
+in-process C function, a call of a trust function, and a read or a write through a pointer. Every other check still
+runs inside it, and `drx audit trust` lists every trusted block in a program.
 
-Flight software written in Draconyx needs no `trust:` at all: every value of a refinement type is proven when the
+Flight software written in Draconyx needs no `trust:` at all: every value of a checked type is proven when the
 program is built, no rule is checked in flight, and nothing can be switched off. And when a program does use a C
 library, Draconyx still guards it: a value that comes back from C is checked before the program can use it, unless
 the program vouches for it, in writing, in a `trust:` block.
@@ -301,25 +245,25 @@ library: only an `in_process` one, which shares the program's memory, may pass o
 
 **What C returns is checked before it is trusted.** A call to a sandboxed or isolated library gives a `Tainted`
 value, and a `Tainted` value reaches no plain position until the program checks it with `validate`, which runs the
-type's rule. A bias from C becomes a `FlightBias` only through that rule.
+type's rule. A word from C becomes a `Signed16` only through that rule.
 
 **An address from C is read inside `trust:`, and the rule is checked at the read.** The program reads the value at an
 address with `@`, written right before the pointer:
 
 ```draconyx
-""" Gives where the alignment routine, written in C, stored the horizontal bias it computed last. """
-extern "C" alignment_last_bias() -> Ptr<FlightBias>
+""" Gives where the alignment routine, written in C, stored the 16-bit word of the horizontal bias it computed last. """
+extern "C" alignment_last_word() -> Ptr<Signed16>
     from library "alignment"
 
-""" Gives the horizontal bias the alignment routine computed last. The library keeps the bias in place while the program runs, and nothing else writes it. """
-last_bias() -> FlightBias:
+""" Gives the 16-bit word of the horizontal bias the alignment routine computed last. The library keeps the word in place while the program runs, and nothing else writes it. """
+last_word() -> Signed16:
     trust:
-        @alignment_last_bias()      // the rule of FlightBias is checked as the bias is read
+        @alignment_last_word()      // the rule of Signed16 is checked as the word is read
 ```
 
-Outside `trust:`, the `@` does not build. A bias that breaks the rule stops the program at that line, as an `Int`
+Outside `trust:`, the `@` does not build. A word that breaks the rule stops the program at that line, as an `Int`
 overflow does, instead of flying on with wrong data: the doc vouched for that memory, and a broken trust is a bug. A
-bias that may really be out of range is declared `Ptr<Float>` instead and passed to `bias_word`, which never stops.
+count that may really be out of range is declared `Ptr<Int>` instead and passed to `word_of`, which never stops.
 Each `in_process` call and each read through a pointer is a `trust:` block that `drx audit trust` lists, and an
 assignment inside one still needs its proof.
 
@@ -352,8 +296,9 @@ model repairing the code can see it.
 **A missing proof is a build error, not a flight.** Eiffel and Ada find a broken assumption in a run that reaches
 it, if the checks are on. Draconyx refuses the line that cannot be proven before anything runs.
 
-**The reason becomes a test.** The argument that BH always fits is a law, checked on every test run with inputs
-from its types, so a reused limit that no longer holds fails on the ground, with the number.
+**What happens out of range is written down.** A conversion into a checked type builds only with its out-of-range
+branch, so the code says what the unit sends when a bias does not fit, and that choice is reused with the rest of the
+software.
 
 **There is nothing to switch off.** One program gives one answer in every build. Code written in Draconyx runs no
 rule checks in flight, and C inside the program is fenced by its mode, by `Tainted` results and by the rule checked

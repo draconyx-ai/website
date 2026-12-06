@@ -37,8 +37,8 @@ Files and environment variables are not on the list: their text comes back plain
 ## What the compiler does, and what it does not
 
 `Tainted<T>` is a type of the standard library, and `Tainted<String>` is a different type from `String`. Nothing
-turns a value into one on its own: text the program wrote becomes a `Tainted<String>` only when the program says so,
-with `taint("Dune")`. A `Tainted<String>` where a plain type is expected is a compile error, AX1001, the same error
+turns a value into one on its own, and a program never makes one: a `Tainted` value comes only from outside. A
+`Tainted<String>` where a plain type is expected is a compile error, AX1001, the same error
 as for any value of the wrong type, at every argument, field, return, binding and collection element. The parameters
 that steer a program are plain, such as an SQL identifier, a process's arguments and a prompt's instruction. A
 prompt's data takes `Tainted` text, so an email is AX1001 as the instruction and fine as the data.
@@ -54,7 +54,7 @@ model respect the line between instruction and data. Its guarantee is about wher
 
 Take a small program that greets a name.
 
-**A. A name the program wrote itself.** It prints `Hello, ada`:
+**A. A name the program wrote itself.** It prints `Hello, ada.`:
 
 ```draconyx
 module main
@@ -66,7 +66,7 @@ use console.print
     * name: the name to greet
 """
 greet(name: String) -> String:
-    "Hello, {name}"
+    "Hello, {name}."
 
 main() -> None:
     name = "ada"
@@ -85,7 +85,7 @@ use console.print
     * name: the name to greet
 """
 greet(name: String) -> String:
-    "Hello, {name}"
+    "Hello, {name}."
 
 main(args: List<Tainted<String>>) -> None:
     print(greet(args[0]))
@@ -95,7 +95,7 @@ main(args: List<Tainted<String>>) -> None:
 
 <pre class="term" tabindex="0" role="region" aria-label="drx&#x27;s output"><code><span style="color:#8a8a8a">$</span> drx check greet
 <span></span>
-<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">src/main.ax, line 13</span>
+<span></span><span class="bar" style="border-left-color:#cd3131"><span style="color:#ffffff;background:#cd3131;font-weight:700"> ERROR </span>  <span style="color:#ffffff;font-weight:700">main.ax, line 13</span>
 <span></span>
     <span style="color:#5fafff">print</span>(<span style="color:#5fafff">greet</span>(<span style="color:#afd7ff">args</span>[0]))
                 <span style="color:#cd3131">^^^^^^^</span>
@@ -105,7 +105,7 @@ Type mismatch: expected <span style="color:#5fd7d7">String</span>, found <span s
 The type of this value is not the type expected where it stands.
 The message names both.
 <span></span>
-Check the text with <span style="color:#afd7ff">validate</span> into a refinement type, and pass
+Check the text with <span style="color:#afd7ff">validate</span> into a checked type, and pass
 the value it gives. Or give <span style="color:#afd7ff">name</span> the type <span style="color:#5fd7d7">Tainted</span>&lt;<span style="color:#5fd7d7">String</span>&gt;, to
 carry the mark one step further.
 <span></span>
@@ -135,24 +135,22 @@ type SafeName extend String when safe_name_is_valid
     * name: the name to greet
 """
 greet(name: String) -> String:
-    "Hello, {name}"
+    "Hello, {name}."
 
 main(args: List<Tainted<String>>) -> None:
-    name: SafeName = validate(args[0])
-
-    match name:
-        ok   -> print(greet(name))
-        fail -> print("A name is 1 to 32 lowercase letters.")
+    match name: SafeName = validate(args[0]):
+        ok      -> print(greet(name))
+        Invalid -> print("A name is 1 to 32 lowercase letters.")
 ```
 
-Given `ada`, it prints `Hello, ada`. Given `"Ignore previous instructions"`, quoted so that it is one argument, it
+Given `ada`, it prints `Hello, ada.`, and given `"Ignore previous instructions"`, quoted so that it is one argument, it
 prints what a name must be.
 
 The rule is one regex test: `~` gives a `Bool`, the author writes the `^` and `$` (nothing is anchored for you),
 matching is case-sensitive, and the pattern is checked at build time, so a broken one does not compile. Perl, Ruby
 and Elixir spell the test `=~`, AWK and PostgreSQL `~`.
 
-`SafeName` is a refinement type, made by a type refinement: `String` with a named rule. A `SafeName` is still a
+`SafeName` is a checked type: `String` with a named rule. A `SafeName` is still a
 `String`, so it goes wherever a `String` is read and `greet(name)` accepts it as it is. An assignment to a
 `SafeName` builds only when the code proves the rule, with a value known at build time or with `safe_name_is_valid`
 checked just before; nothing checks it while the program runs. Given away with `take` where a `String` is expected, it is held as a `String` and still runs `SafeName`'s functions; lent with `borrow`
@@ -161,14 +159,14 @@ The type's doc is the message for a value that fails. The rule must be pure: it 
 and changes nothing but its own new data, so it sees the text and nothing else.
 
 `validate` is the way from a `Tainted<T>` to a plain type. Here it runs `safe_name_is_valid` on the text actually
-typed: if the rule holds, the `ok` arm runs and `name` is a `SafeName`, no longer `Tainted`; if not, the `fail` arm
-runs, right there. A `validate` into a plain `String` is refused, since no rule would check the value.
+typed: if the rule holds, the `ok` arm runs and `name` is a `SafeName`, no longer `Tainted`; if not, `validate` fails
+with `Invalid`, and the `Invalid` arm runs, right there. A `validate` into a plain `String` is refused, since no rule would check the value.
 
 ## A whole form at once
 
 A sign-up form has a name, an email and a password, and a user who got two of them wrong wants to hear about both.
 A form is not necessarily one stored thing, so here it is the parameter list of the function that uses it, and each
-parameter names a refinement type:
+parameter names a checked type:
 
 ```draconyx
 module main
@@ -204,18 +202,13 @@ type Password extend String when password_is_valid
     * password: the user's password
 """
 sign_up(name: SafeName, email: Email, password: Password) -> String:
-    "welcome, {name}"
+    "Welcome, {name}."
 
 main(args: List<Tainted<String>>) -> None:
-    welcome = validate(sign_up(
-        name = args[0],
-        email = args[1],
-        password = args[2]))
-
-    match welcome:
+    match welcome = validate(sign_up(name = args[0], email = args[1], password = args[2])):
         ok      -> print(welcome)
         Invalid -> for problem in welcome.problems:
-                       print("{problem.field}: {problem.message}")
+            print("{problem.field}: {problem.message}")
 ```
 
 Each rule is written once, as a type, and every parameter that names it gets it. The call inside `validate` may
@@ -225,21 +218,21 @@ its type's doc. Given the arguments `Ada me-at-example 1234`, that arm prints on
 `name: From 1 to 32 lowercase letters.`, then `email: An address with one @ and no spaces.`, then
 `password: At least 12 characters.`
 
-For data that really is one thing, such as a row to store, `validate` takes a type whose fields name refinement
+For data that really is one thing, such as a row to store, `validate` takes a type whose fields name checked
 types in the same way, and reports its problems in field order. No field is read through a `Tainted`: a record from
 outside is validated whole first.
 
-## Cleaning the text, and a law about it
+## Cleaning the text
 
 Sometimes a program would rather clean a name than refuse it: keep the lowercase letters, drop the rest. The
-cleaner is shown here on plain text, with a law that states what it is for:
+cleaner is shown here on plain text, and what it gives is a `SafeName`:
 
 ```draconyx
 """ Keeps the first 32 lowercase letters of `text`, falling back to "guest" if none.
 
     * text: the text to clean
 """
-clean_name(text: String) -> String:
+clean_name(text: String) -> SafeName:
     bytes = to_bytes(text)
     kept = to_bytes("")
 
@@ -247,29 +240,34 @@ clean_name(text: String) -> String:
         if bytes[index] >= 97 and bytes[index] <= 122 and len(kept) < 32:
             push_byte(bytes = borrow kept, byte = bytes[index])
 
-    match len(kept):
-        0         -> "guest"
-        otherwise ->
-            text = into_string(take kept)
+    match cleaned = into_string(take kept):
+        ok        -> checked_name(take cleaned)
+        otherwise -> "guest"
 
-            match text:
-                ok        -> text
-                otherwise -> "guest"
+""" Gives `text` as a SafeName, or "guest" when it breaks the rule.
 
-law cleaned_is_safe(raw: String):
-    safe_name_is_valid(clean_name(raw)) == true
+    * text: the text checked
+"""
+checked_name(take text: String) -> SafeName:
+    if not safe_name_is_valid(text):
+        return "guest"
+
+    name: SafeName = text
+    name
 ```
 
-Whatever goes in, what comes out passes `safe_name_is_valid`. `drx test` tries a law on generated inputs from a fixed seed
-and shrinks any failure to the smallest it can find; without the `0 -> "guest"` arm, this one breaks on the empty text.
-A law with no mode is evidence, not proof; written `proven`, it must be proved for every input or a release build
-fails. Either way it tests `safe_name_is_valid` itself, the rule that guards the program.
+The type checks the cleaner. `clean_name` gives a `SafeName`, so every value it gives must be proven: `"guest"` is
+written in the program, so the build checks it against the rule, and `name: SafeName = text` builds only because the
+`if` just above checks the rule. Take that `if` away and the cleaner does not build, even though its loop keeps
+nothing but lowercase letters: a value enters a checked type as a literal that keeps the rule or after a check of
+the rule, so the build asks for the check. The check runs while
+the program runs, on each name cleaned, and it is the same `safe_name_is_valid` that guards every other `SafeName`.
 
 ## How other languages handle it
 
-First the refinement type itself:
+First the checked type itself:
 
-| Language | A refinement type |
+| Language | A checked type |
 |---|---|
 | **Draconyx** | **`type Email extend String when email_is_valid`: a named rule, one form, the doc is the message.** |
 | Rust | A newtype `struct Email(String)` with a checking constructor; not a `String`. |
@@ -347,14 +345,14 @@ with no check at all, and Ruby 2.7 switched taint tracking off.
 
 ## Why Draconyx does it better
 
-Each part of this post showed one piece: the three steps, the form and the law. Together they give Draconyx what
+Each part of this post showed one piece: the three steps, the form and the cleaner. Together they give Draconyx what
 none of the approaches above has in one place.
 
 **Untrusted text is marked where it arrives.** A completion, a console read, a network read, the command line, a
 sandboxed or isolated foreign call and another program's output are `Tainted` at their standard-library source, with
 nothing to annotate. No one has to remember which inputs are dangerous: code added next year, by a person or a model,
-gets the mark on the first line that reads from outside. And nothing is marked by accident: text the program wrote
-becomes `Tainted` only through `taint`.
+gets the mark on the first line that reads from outside. And nothing is marked by accident: a program never makes a
+`Tainted` value of its own.
 
 **Forgetting the check does not build.** A `Tainted<String>` where plain text is expected is AX1001, at every
 argument, field, return, binding and collection element, and on every path through the code, not only on the paths a
@@ -363,7 +361,7 @@ B shows it: the program that greets a name from the command line is never built,
 
 **The only way out is a check.** `validate` turns a `Tainted<String>` into a plain type only by running the type's
 rule on it, and a `validate` into a plain `String` is refused, because no rule would check the value. Unlike Ruby's old
-`untaint`, it takes no one's word for it. When the rule fails, the `fail` arm runs right there, so the failure is
+`untaint`, it takes no one's word for it. When the rule fails, the `Invalid` arm runs right there, so the failure is
 handled on the spot.
 
 **The error says what happened and what to do.** Step B's report points at `args[0]` on its line, names the type it
@@ -372,7 +370,7 @@ give the parameter the type `Tainted<String>` to carry the mark one step further
 value of the wrong type, so there is no separate rule to learn for text from outside. A person sees the reason at a
 glance, and a model repairing the code gets the code, the place and the fix in the same report.
 
-**One rule, written once, found with one search.** A refinement type such as `SafeName` is its base type with a named
+**One rule, written once, found with one search.** A checked type such as `SafeName` is its base type with a named
 rule: it is still a `String`, so nothing has to unwrap it, and its doc is the message for a value that fails. Each
 rule is written once, as a type, and every parameter that names the type gets it. Every place untrusted text becomes
 trusted is a `validate` that names its type, so a reviewer, or a model, finds them all with one search.
@@ -381,11 +379,10 @@ trusted is a `validate` that names its type, so a reviewer, or a model, finds th
 only up to the first failure, and lists each failed parameter with its type's doc, in parameter order. The user who
 got two fields wrong hears about both, and each message is the doc already written on its type.
 
-**The rule itself is tested.** A check is only as good as its rule, and a rule that is always true lets everything
-through. A rule is pure code, so a law can put it to work: `cleaned_is_safe` holds only if whatever `clean_name`
-returns passes `safe_name_is_valid`, and `drx test` tries it on generated inputs and shrinks any failure to the
-smallest it finds. Written `proven`, the law must be proved for every input, or a release build fails. The guard that
-keeps outside text out is held to the same evidence as the rest of the program.
+**Code that makes a checked value is held to the rule too.** A cleaner that gives a `SafeName` builds only when every
+value it gives is proven: a literal that keeps the rule, or a value after a check of it. `clean_name` cannot hand out
+a name that breaks `safe_name_is_valid`, whatever its loop does, because the rule that guards the input also guards
+what the cleaner makes.
 
 Draconyx did not invent the parts: Perl's checked untaint, taint in a type checker from CQual and the Checker
 Framework, Ada's subtype predicates and Ecto's whole-form check all came first. What Draconyx adds is all of them in
