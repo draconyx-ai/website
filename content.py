@@ -93,7 +93,7 @@ REASONS = [
     },
     {
         "id": "edit-by-name",
-        "state": "ships",
+        "state": "partial",
         "title": "Edit by name. Never by line number.",
         "body": [
             "The agent daemon addresses code by qualified name (`inventory.reprice`), never by file and line. "
@@ -105,10 +105,10 @@ REASONS = [
             "an applied flag, the tree hash, the diagnostics and an impact diff, so the agent never needs a "
             "second query to learn what its edit did.",
         ],
-        "ships": "Ships today in `drx serve` and `drx rpc`. The daemon re-reads the workspace before every write, "
-                 "so a write whose `base` predates an edit made outside it is refused, and it stages every changed "
-                 "file before replacing any. A write adds the plain `use` line a new name needs in the same "
-                 "transaction, and each function inside a concept is spliced canonically by name.",
+        "ships": "Ships today: `drx rename-def`, which renames a definition and every reference to it by name, "
+                 "checks the whole program before anything is written, reports the new errors and the impact, and "
+                 "writes every changed file or none. Not built yet: `drx serve` and `drx rpc`, a write of a "
+                 "definition's new text, and the `base` tree hash that refuses a write the workspace has moved past.",
         "unlike": "Python, Rust and Go define no such write interface. Agents patch text by string "
                   "match, diff hunks or range-keyed LSP edits. Codemod tools (LibCST, rust-analyzer "
                   "SSR) are add-ons with no tree-hash precondition, no type check before the bytes land and no "
@@ -133,7 +133,7 @@ REASONS = [
     },
     {
         "id": "authority",
-        "state": "partial",
+        "state": "ships",
         "title": "An unset global is a build error.",
         "body": [
             "A `$` name is a global variable, declared in a module. The standard library's console and clock come "
@@ -146,10 +146,10 @@ REASONS = [
             "error AX0501, naming the whole call chain, and `drx outline` prints the globals each definition "
             "reaches.",
         ],
-        "ships": "Ships today: the analysis behind AX0501, with call chains through callees and function values "
-                 "passed to a standard function such as `map`, and the globals each definition reaches in the "
-                 "outline. Not built yet: globals declared in a module, with a value or without, a binding by the "
-                 "global's path, and the standard library's console and clock as globals.",
+        "ships": "Ships today: globals declared in a module, with a value or without; a binding by the global's "
+                 "path; the standard library's console and clock as globals; AX0501, with call chains through "
+                 "callees and through function values passed to a standard function such as `map`; and the globals "
+                 "each definition reaches, in the outline.",
         "unlike": "In Python, Go and Rust a global that nobody set is found only when the code runs: Python's "
                   "module-level `None`, Go's nil package variable and Rust's empty `OnceLock` fail at the first "
                   "use, and no compiler lists the globals a function reaches.",
@@ -179,7 +179,7 @@ REASONS = [
     },
     {
         "id": "tainted",
-        "state": "partial",
+        "state": "ships",
         "title": "Prompt injection meets the type checker.",
         "body": [
             "`Tainted<T>` is a type of the standard library. Model completions, console input, network reads and "
@@ -192,10 +192,10 @@ REASONS = [
             "`type Email extend String when email_is_valid`. So every place untrusted text becomes trusted is one call you "
             "can grep for. How it checks the value is under Safety and effects, in the `validate` card.",
         ],
-        "ships": "Ships today: the sources marked untrusted, including started programs and `sandboxed` and `isolated` "
-                 "foreign calls; the check at every argument, field, return, binding and collection element; the "
-                 "prompt-instruction barrier; and `validate` as the way out. Not built yet: `Tainted<T>` and "
-                 "`Secret<T>` as types of the standard library, `keep_secret`, and AX1001 as the report.",
+        "ships": "Ships today: `Tainted<T>` and `Secret<T>` as types of the standard library, with `keep_secret`; "
+                 "the sources marked untrusted, including started programs and `sandboxed` and `isolated` foreign "
+                 "calls; AX1001 at every argument, field, return, binding and collection element; the "
+                 "prompt-instruction barrier; and `validate` as the way out.",
         "unlike": "Python, Go and Rust treat model output as a plain string. A newtype can imitate "
                   "a taint marker by convention, but the standard library never marks its sources and nothing "
                   "makes code go through the check. Python's `LiteralString` and Java's Error Prone "
@@ -371,7 +371,7 @@ main() -> None:
     },
     {
         "id": "determinism",
-        "state": "ships",
+        "state": "partial",
         "title": "Same tree, same answer. Every time.",
         "body": [
             "`drx serve` is a local JSON-RPC 2.0 daemon. Every response is a pure function of the toolchain "
@@ -382,7 +382,9 @@ main() -> None:
             "hash unchanged, while `count * 2` becoming `2 * count` moves it. The daemon holds no ambient authority, and "
             "its handshake lists everything it can reach.",
         ],
-        "ships": "Ships today.",
+        "ships": "Ships today: each definition's hash over its typed core. Not built yet: `drx serve`, the daemon "
+                 "whose every response carries the tree hash, with its deterministic pages, its stable error kinds "
+                 "and its handshake.",
         "unlike": "pyright, rust-analyzer and gopls speak LSP: definitions addressed by file and "
                   "cursor, per-document versions but no whole-tree hash, no byte-identical guarantee, no "
                   "authority model. rust-analyzer routinely runs cargo, build scripts and proc macros.",
@@ -400,7 +402,7 @@ main() -> None:
     },
     {
         "id": "context",
-        "state": "ships",
+        "state": "partial",
         "title": "Every surprise in the language, on one 2,000-token card.",
         "body": [
             "Draconyx doesn't wait for models to learn it from the internet: the toolchain brings the knowledge "
@@ -413,9 +415,10 @@ main() -> None:
             "the language departs from what a model expects; the resume card lets an agent pick up work where "
             "it left off.",
         ],
-        "ships": "Ships today: outline, slice, search, `delta-card` and `resume-card` as daemon methods. Every card "
-                 "is measured over its own text with the pinned reference tokenizer, `o200k_base`: the delta card "
-                 "comes to 1,057 of its 2,000 tokens.",
+        "ships": "Ships today: `drx outline`, with each definition's signature, derived facts, evidence line and "
+                 "the first line of its documentation, and `drx skill`, which prints the delta card. Not built yet: "
+                 "`slice`, `search`, `delta-card` and `resume-card` as daemon methods, and each card's count in "
+                 "`o200k_base` tokens.",
         "unlike": "Assembling context is the agent framework's job (repository maps, embeddings, file reads); "
                   "the language defines no briefing format and no token budget.",
         "sample": None,
@@ -444,11 +447,11 @@ LOOP = [
 FEATURE_GROUPS = [
     ('Types and algebra', [
         ('Concepts: named, but never declared', "Write the functions and the type satisfies the concept. No impl blocks, and no two modules can give one type two meanings.", 'ships'),
-        ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'partial'),
+        ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'ships'),
         ('Checked types: a rule the build proves', "A checked type is a base type with a named rule, as in `type Percent extend Int when percent_is_valid`. The build proves the rule wherever a value enters the type and refuses an assignment the code does not prove; an `if` that checks the rule proves it for the lines after it. Only raw memory the program trusts is checked while it runs.", 'partial'),
         ('Dispatch on what a type can do', 'Write one function with an arm for each concept. The compiler picks the arm by the functions a type has, and checks that the arms cover every type the function takes.', 'ships'),
         ('Generics that infer the hard parts', 'Variance and const-generic shapes are worked out by the compiler, not annotated by the model.', 'ships'),
-        ('Calling itself unchanged is a build error', "A function that calls itself with its parameters unchanged, by its name or through its operator (`left - right` inside `sub`), is a build error on any path, even when another path ends. Recursion with changed values is allowed. Rust, Swift and Clang (with `-Wall`) warn only when every path calls itself; Java never warns.", 'partial'),
+        ('Calling itself unchanged is a build error', "A function that calls itself with its parameters unchanged, by its name or through its operator (`left - right` inside `sub`), is a build error on any path, even when another path ends. Recursion with changed values is allowed. Rust, Swift and Clang (with `-Wall`) warn only when every path calls itself; Java never warns.", 'ships'),
     ]),
     ('Memory and ownership', [
         ('Ownership spelled at both ends', 'Every handover at a call is written where the value is given and again where it is taken, so a model never has to guess who owns what.', 'ships'),
@@ -466,12 +469,12 @@ FEATURE_GROUPS = [
         ('Raft consensus as an ordinary type', '`Replicated<T, n>` keeps a value on a quorum of `n` nodes with linearizable reads and writes, inside the program: no external coordinator.', 'specified'),
         ('Live code swap in development, with checked state migration', 'In development, a running program loads a new version of a module beside the old one. The swap point is proven safe, state is handed over as a linear move, and migrations are functions the compiler checks. Release builds restart instead; the unikernel never swaps.', 'partial'),
         ('Native binaries', "`drx build` produces a native executable through the compiler's own LLVM back end, written in Draconyx. It is the one back end the spec names: `dev` and `test` builds run it without LLVM's optimizer, `release` and `proof` with it.", 'ships'),
-        ('An LLVM back end written in Draconyx', 'A code generator written in the language itself that lowers checked programs to LLVM, so that the compiler can build itself, and every program, with no Rust inside.', 'partial'),
+        ('An LLVM back end written in Draconyx', 'A code generator written in the language itself that lowers checked programs to LLVM, so that the compiler can build itself, and every program, with no Rust inside.', 'ships'),
         ('Unikernel and WebAssembly targets', 'The same source targets a unikernel that needs no OS underneath, or a WebAssembly module.', 'specified'),
     ]),
     ('Safety and effects', [
-        ('`Tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls give a `Tainted` value, and the program never makes one. Passing one to a plain parameter, or to a prompt's instruction slot, is compile error AX1001.", 'partial'),
-        ('`validate`: the way out of `Tainted` is a check', "`validate` lets a `Tainted` value into a checked type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'specified'),
+        ('`Tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls give a `Tainted` value, and the program never makes one. Passing one to a plain parameter, or to a prompt's instruction slot, is compile error AX1001.", 'ships'),
+        ('`validate`: the way out of `Tainted` is a check', "`validate` lets a `Tainted` value into a checked type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'ships'),
         ('`trust` blocks: unsafe code, held to seven powers', "Draconyx has no `unsafe`. `trust` unlocks exactly seven operations the compiler cannot check, such as calling a trusted function, making a raw pointer or reading through one with `@pointer`, and nothing else: inside a `trust:` block, ownership and borrow checks still run. `drx audit trust` lists every trusted block with its module, location and code hash, and the doc of the function around it says what it vouches for.", 'ships'),
         ('With blocks: one keyword for receiver, destructuring and scoped release', "One `with` covers Python's context managers, Rust's RAII and multi-value destructuring, even at the end of a pipeline.", 'ships'),
     ]),
@@ -485,7 +488,7 @@ FEATURE_GROUPS = [
          "functions, modules and code are values that std's `reflect` describes, and a command in a function's doc can "
          "replace that function, but nothing you wrote is edited and no rule is added to the grammar. A "
          "library can check an SQL query written as a template, an interpolated string whose values are kept apart, while the program builds, as SQLx does for Rust.",
-         'specified'),
+         'ships'),
     ]),
 ]
 
