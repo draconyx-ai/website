@@ -96,30 +96,108 @@ nobody can reach any more and free it. Java, C#, Go and JavaScript all work this
 since the 1990s. A collector removes use after free, double free and dangling pointers at a stroke, since memory is
 freed only when nothing can point at it, and it makes most leaks impossible as well.
 
-The collectors of today are very good. Java's ZGC does its expensive work while the program runs, "without stopping
-the execution of application threads for more than a millisecond", whatever the size of the heap. Go's collector does
-most of its work alongside the program too, and .NET's sorts objects into generations so that most collections look
-only at the young ones. Decades of engineering went into them, and for most applications the pauses are no longer the
-problem they were.
+The price is that the collector, not the program, decides when that work is done, and the program waits for some of
+it. How long it waits depends on the collector, and the numbers are often quoted without what they cover.
 
-But a collector is never free, and its costs are of a kind that does not go away:
+### What "under a millisecond" covers
 
-- **Memory.** A collector needs room to work: it waits until garbage has built up, then clears it. Go's default,
-  `GOGC=100`, lets the heap grow by as much again as the live data before a collection, and Go's guide says plainly
-  that doubling the setting "will double heap memory overheads and roughly halve GC CPU cost". A study of Java
-  collectors in 2005 found that a collector needed five times as much memory to match the speed of explicit memory
-  management, and that with only twice as much it ran nearly 70% slower.
-- **Timing.** When a collection runs, and how long it takes, is the collector's choice, not the program's. Short
-  pauses are still pauses, and a program that must answer within a fixed time, such as a trading system, a game frame
-  or an audio buffer, has to plan around them.
-- **Every layer.** A kernel, a driver or a GPU kernel cannot stop for a collector, or carry one with it. Those layers
-  are still written mostly in C and C++.
-- **Only memory.** A collector frees memory. It does not close files, release sockets or unlock locks, because it does
-  not know when the program is done with them, only that it is done with the memory around them.
+The best collectors of today keep their stop-the-world pauses very short. Oracle's documentation says Java's ZGC does
+its expensive work "without stopping the execution of application threads for more than a millisecond", and that
+"Pause times are independent of the heap size that is being used." Go's collector does most of its work alongside the
+program too, and its designers set an objective of 500 microseconds of stopped world per cycle, "not an SLA but an
+SLO". These figures are real, and they took decades of engineering.
 
-The last point shows in every collected language. Java first tried finalizers, code a collector runs before it frees
-an object, and then deprecated them for removal, because "the GC provides no guarantee that any finalizer will ever be
-called". What Java, C# and Python use for a file instead is a block that closes it at a fixed point:
+They measure one thing: the moments when every thread is stopped at once. They do not measure the rest of what a
+collector costs, and the same documentation says so.
+
+- **The collector can lose the race.** A concurrent collector frees memory while the program keeps allocating. When
+  the program allocates faster, ZGC makes the allocating thread wait: an Oracle engineer explains that "Allocation
+  Stall" in the log "means that ZGC has slowed down the application thread(s) because you are running out of
+  available heap space. In other words, GC lost the race of reclaiming space with the allocation rate." The example
+  he quotes is 15 milliseconds, and no pause goal covers it. Go does the same through assists: a goroutine that allocates
+  during marking is put to work marking, and Go's guide lists, among its sources of latency, "User goroutines
+  assisting the GC in response to a high allocation rate".
+- **It takes processor time from the program.** Go's guide lists "Scheduling delays because the GC takes 25% of CPU
+  resources when in the mark phase". The ZGC wiki warns that with too many collector threads "the GC will steal too
+  much CPU-time from the application", and with too few "the application might allocate garbage faster than the GC
+  can collect it".
+- **It needs room.** "The most important tuning option for ZGC is setting the maximum heap size", and the heap must
+  leave "enough headroom in the heap to allow allocations to be serviced while the GC is running". Go's default,
+  `GOGC=100`, lets the heap grow by as much again as the live data before a collection, and doubling the setting
+  "will double heap memory overheads and roughly halve GC CPU cost". Under a memory limit, Go's guide warns of
+  thrashing, where constant collection "effectively stalls the program", and says "a large enough transient heap
+  spike can cause a program to stall indefinitely". A study of Java collectors in 2005 found that a collector
+  needed five times as much memory to match the speed of explicit memory management, and that with only twice as
+  much it ran nearly 70% slower.
+
+### What most Java programs run
+
+ZGC is not the default. Java's default collector, since Java 9, is G1, and its pause target is 200 milliseconds:
+"This is a soft goal, and the JVM will make its best effort to achieve it." Oracle's guide says G1 "is not a
+real-time collector", and that when it cannot keep up it falls back to a full collection that "might be very slow".
+Before Java 10 that full collection ran on a single thread. The OpenJDK proposal that brought generational ZGC puts
+the contrast in one line: "ZGC's pause times are consistently measured in microseconds; by contrast the pause times
+of the default garbage collector, G1, range from milliseconds to seconds." The parallel collector, chosen for
+throughput, has no pause goal at all, and Oracle recommends it where "pauses of one second or longer are
+acceptable".
+
+### What it looks like in production
+
+The record of stalled services is long, and not only in Java.
+
+Discord ran a service in Go that kept a large cache in memory. "Every few minutes we saw large latency spikes that
+were bad for user experience", and the spikes came "roughly every 2 minutes": Go forces a collection at least every
+two minutes, and each one "needed to scan the entire LRU cache in order to determine if the memory was truly free
+from references". Rewritten in Rust, the service "had no latency spikes", and "Latency, CPU, and memory were all
+better".
+
+LinkedIn reported "unexplainable large STW pauses (> 5 seconds) in our mission-critical Java applications", among
+them "A GC STW pause of 11.45 seconds with CMS collector". Writing about HBase in 2011, Todd Lipcon wrote that a
+full collection "can pause 8-10 seconds per GB of heap — a 8G heap may pause for upwards of a minute". Many of these
+reports are from older collectors such as CMS, and a well-tuned modern service may never see a pause of a
+second. But the cause has not gone away: an allocation stall, an assist storm or a fallback full collection is still
+the collector's decision, taken while the program waits.
+
+### Why a pause is worse in a distributed system
+
+In a single program a pause is a slow answer. In a cluster it can be a death. Nodes find out that a peer has failed
+by the silence of its heartbeats, and a node stopped by its collector is silent in exactly the way a dead one is.
+
+The HBase reference guide describes what follows: "a long garbage collection that lasts beyond the ZooKeeper session
+timeout will take out your RegionServer." The server cannot send heartbeats, "the session times out", and "By design,
+we shut down any node that isn't able to contact the ZooKeeper ensemble after getting a timeout so that it stops
+serving data that may already be assigned elsewhere." The HBase developers named it the Juliet pause: "the master
+(Romeo) presumes the region server (Juliet) is dead when it's really just sleeping, and thus takes some drastic action
+(recovery). When the server wakes up, it sees that a great mistake has been made and takes its own life."
+
+The same happens elsewhere. In a Cassandra bug report, "The other nodes marked the node as DOWN when GC took more than
+20 seconds." Elasticsearch removes a node whose follower checks keep failing, and its troubleshooting guide sends the
+reader to the GC logs "to confirm whether or not the node is experiencing high heap usage with long GC pauses".
+Confluent warns that a Kafka consumer silent for longer than its session timeout is removed from its group, and that
+rebalances "caused by transient issues like brief network partitions or long garbage collection (GC) pauses are
+notoriously difficult to debug".
+
+A pause can also break correctness, not just availability. A lock in a distributed system is a lease: it expires,
+so that a crashed holder does not keep it forever. Martin Kleppmann showed in 2016 what happens when the holder is
+paused instead of crashed: "if the GC pause lasts longer than the lease expiry period, and the client doesn't realise
+that it has expired, it may go ahead and make some unsafe change." Apache Curator's documentation walks through the
+same case with a ten-second pause and ends: "For a short period of time, BOTH CLIENT A AND CLIENT B WILL BELIEVE THEY
+ARE THE LOCK HOLDER". The cure, a fencing token checked by the storage, has to be designed in; the pause cannot be
+designed out.
+
+At scale, even short pauses add up. Jeffrey Dean and Luiz André Barroso list "periodic garbage collection in
+garbage-collected languages" among the causes of "periodic spikes in latency". A request that waits on a hundred
+servers waits for the slowest of them: if each is slow one time in a hundred, they show, 63% of such requests are
+slow. Maas, Harris, Asanović and Kubiatowicz found that systems such as Spark and Cassandra "suffer from each node's language runtime system making GC-related decisions independently": each
+collector pauses on its own schedule, and the cluster pays for all of them.
+
+### Only memory
+
+A collector frees memory. It does not close files, release sockets or unlock locks, because it does not know when the
+program is done with them, only that it is done with the memory around them. Java first tried finalizers, code a
+collector runs before it frees an object, and then deprecated them for removal, because "the GC provides no guarantee
+that any finalizer will ever be called". What Java, C# and Python use for a file instead is a block that closes it at
+a fixed point:
 
 ```java
 try (var reader = Files.newBufferedReader(path)) {
@@ -129,6 +207,11 @@ try (var reader = Files.newBufferedReader(path)) {
 
 `try`-with-resources in Java, `using` in C#, `with` in Python and `defer` in Go are four spellings of one admission:
 for everything but memory, the programmer is back to deciding when a thing is freed.
+
+None of this makes collectors a mistake. For most programs their pauses are a fair price for never freeing memory by
+hand. But the price is paid in memory, in processor time and in pauses whose timing the program does not choose, and
+the more machines a system spans, the more it pays. A kernel or a driver cannot pay it at all, and those layers are
+still written mostly in C and C++.
 
 ## The compiler proves it: a short history of ownership
 
@@ -505,6 +588,13 @@ the file is still closed, once.
 are build errors, as in Rust, and owned values and borrows cost nothing while the program runs. There is no collector
 to size, tune or wait for, so the same language reaches a kernel, a driver and a web service.
 
+**No collector pause.** Memory is given back where its owner ends, at a point fixed when the program is built, not when
+a collector decides. No collector stops a Draconyx node and gets it taken for dead by its peers. Other pauses remain,
+from the operating system or the machine, and a lease still needs a fencing token; the collector is simply not one of
+the causes. The costs that remain are the ones named above, paid where the code shows
+them: a `share` count moves when an owner comes or goes, a `drop` runs when its value ends, and a `watch` checks its
+generation when it is read. None of them stops the whole program.
+
 **No lifetimes to write.** The checker works out how long every borrow lasts. A type with a borrow in it is a
 view with nothing written; a function that returns a borrow says `-> borrow T` and nothing more. There is no `'a`, no
 `'b: 'a`, no `T: 'a` and no `for<'a>` to learn, to get right, or to carry through every function that touches a type.
@@ -540,6 +630,31 @@ argument, the same at the call and in the signature, and no lifetime anywhere.
 - Oracle, *HotSpot Virtual Machine Garbage Collection Tuning Guide*, Java SE 21, "[The Z Garbage Collector](https://docs.oracle.com/en/java/javase/21/gctuning/z-garbage-collector2.html)".
 - The Go Authors, "[A Guide to the Go Garbage Collector](https://go.dev/doc/gc-guide)", and the
   [runtime package documentation](https://pkg.go.dev/runtime) for the default `GOGC=100`.
+- Per Liden and Stefan Karlsson, "[JEP 333: ZGC: A Scalable Low-Latency Garbage Collector (Experimental)](https://openjdk.org/jeps/333)", and
+  "[JEP 439: Generational ZGC](https://openjdk.org/jeps/439)", OpenJDK, for ZGC's pause goals and the risk of allocation stalls.
+- The OpenJDK wiki, "[ZGC](https://wiki.openjdk.org/spaces/zgc/pages/34668579/Main)", on concurrent GC threads and CPU time.
+- Charlie Hunt, "[Allocation Stall](https://mail.openjdk.org/pipermail/zgc-dev/2018-November/000504.html)", zgc-dev mailing list, 8 November 2018.
+- Oracle, *HotSpot Virtual Machine Garbage Collection Tuning Guide*, Java SE 21, "[Garbage-First (G1) Garbage Collector](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html)",
+  "[Garbage-First Garbage Collector Tuning](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html)" and
+  "[Available Collectors](https://docs.oracle.com/en/java/javase/21/gctuning/available-collectors.html)", and the
+  "[java command](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)" reference for `MaxGCPauseMillis`.
+- "[JEP 248: Make G1 the Default Garbage Collector](https://openjdk.org/jeps/248)" and "[JEP 307: Parallel Full GC for G1](https://openjdk.org/jeps/307)", OpenJDK.
+- Rick Hudson, "[Getting to Go: The Journey of Go's Garbage Collector](https://go.dev/blog/ismmkeynote)", The Go Blog, 12 July 2018.
+- Jesse Howarth, "[Why Discord is switching from Go to Rust](https://discord.com/blog/why-discord-is-switching-from-go-to-rust)", Discord blog, 4 February 2020.
+- Zhenyun Zhuang and Cuong Tran, "[Eliminating Large JVM GC Pauses Caused by Background IO Traffic](https://www.linkedin.com/blog/engineering/archive/eliminating-large-jvm-gc-pauses-caused-by-background-io-traffic)",
+  LinkedIn Engineering, 10 February 2016.
+- Todd Lipcon, "[Avoiding Full GCs in Apache HBase with MemStore-Local Allocation Buffers: Part 1](https://web.archive.org/web/20190417111328/https://blog.cloudera.com/blog/2011/02/avoiding-full-gcs-in-hbase-with-memstore-local-allocation-buffers-part-1/)",
+  Cloudera Engineering Blog, 24 February 2011, in the Internet Archive's copy.
+- The Apache HBase Team, "[Apache HBase Reference Guide](https://hbase.apache.org/book.html)", on ZooKeeper session expiry and long GC pauses.
+- "[CASSANDRA-6225](https://issues.apache.org/jira/browse/CASSANDRA-6225)", Apache Cassandra issue tracker.
+- Elastic, "[Troubleshooting an unstable cluster](https://www.elastic.co/docs/troubleshoot/elasticsearch/troubleshooting-unstable-cluster)", Elasticsearch documentation.
+- Confluent, "[Kafka Rebalancing Explained](https://www.confluent.io/learn/kafka-rebalancing/)".
+- Martin Kleppmann, "[How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)", 8 February 2016.
+- Apache Curator, "[Tech Note 10](https://curator.apache.org/docs/tech-note-10)", on GC pauses and ZooKeeper locks.
+- Jeffrey Dean and Luiz André Barroso, "[The Tail at Scale](https://www.barroso.org/publications/TheTailAtScale.pdf)", Communications of the ACM 56(2),
+  February 2013.
+- Martin Maas, Tim Harris, Krste Asanović and John Kubiatowicz, "[Trash Day: Coordinating Garbage Collection in Distributed Systems](https://www.usenix.org/conference/hotos15/workshop-program/presentation/maas)",
+  HotOS 2015.
 - Microsoft, .NET documentation, "[Fundamentals of garbage collection](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals)" and
   "[Implement a Dispose method](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-dispose)", which says the collector "is unable to
   reclaim unmanaged objects" such as file handles.
