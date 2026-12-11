@@ -1,5 +1,5 @@
 ---
-title: "No exceptions, no Result: how Draconyx handles failure"
+title: "Failure is not an exception"
 date: 2026-12-11
 summary: "C reports a failure with a number that nobody has to read. Java throws it past every line in between. Go repeats three lines after every call, and Rust writes it into every type and every signature. In Draconyx a failure is a value: the build knows which ones a call can give, the call shows it, and nobody can forget it."
 tags: design, errors
