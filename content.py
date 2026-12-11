@@ -429,7 +429,7 @@ main() -> None:
 
 # Big numbers for the stats band (all from STATUS, as of AS_OF).
 STATS = [
-    ("958", "pages of specification."),
+    ("943", "pages of specification."),
     ("406k", "lines of compiler written in Draconyx."),
     ("310", "diagnostic codes, each explained."),
     ("12", "compiler packages, all written in Draconyx."),
@@ -570,7 +570,7 @@ NAME_SOURCE = ("Attic Inscriptions Online, ML 86: decree to republish Draco's la
                "https://atticinscriptions.com/inscription/ML/86")
 
 STATUS = [
-    ("Specification", "33 sections, a 958-page PDF with 776 code blocks. The blocks copied from the example packages are checked against them byte for byte."),
+    ("Specification", "33 sections, a 943-page PDF with 776 code blocks. The blocks copied from the example packages are checked against them byte for byte."),
     ("Toolchain", "Lexer, parser, resolver, type checker, ownership checker, LLVM back end, canonical formatter, linter, test runner and package tools, all in one `drx` command."),
     ("Agent daemon", "The spec fixes 36 JSON-RPC methods, among them outline, get-def, slice, search, who-calls, what-breaks-if, put-def, put-defs, fork, verify, `delta-card` and `resume-card`. The daemon that serves them is not in the Draconyx compiler yet; outline, get-def, rename-def and package-card answer today as `drx` commands."),
     ("Diagnostics", "310 codes in use, each with an explain entry."),
