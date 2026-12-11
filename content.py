@@ -14,7 +14,7 @@ pills follow the work: Ships when it is built or being tested, Partly built when
 Keep it that way: change a claim only together with its citation.
 """
 
-AS_OF = "5 December 2026"
+AS_OF = "11 December 2026"
 # No page prints the contact address, where harvesters would collect it: the links go to /contact, which Caddy
 # redirects to a mailto: (README, "Contact"). CONTACT_LINK is the phrase linked to it, in INVOLVED and PRIVACY_END.
 CONTACT_URL = "https://draconyx.ai/contact"
@@ -72,7 +72,7 @@ REASONS = [
         ],
         "ships": "Ships today: the JSON channel, the ownership checker's two-file edits with consequences, ranked candidates "
                  "(by fit at the use site, then edit distance, then import cost) for unknown names, labels and fields, "
-                 "explain for all 352 codes in use.",
+                 "explain for all 310 codes in use.",
         "unlike": "rustc's JSON has applicability but no per-edit consequence, and many diagnostics have no "
                   "code. CPython's “Did you mean” is prose. Go's compiler errors carry neither codes nor edits; fixes "
                   "come from gopls.",
@@ -429,11 +429,11 @@ main() -> None:
 
 # Big numbers for the stats band (all from STATUS, as of AS_OF).
 STATS = [
-    ("935", "pages of specification."),
-    ("384k", "lines of compiler written in Draconyx."),
-    ("352", "diagnostic codes, each explained."),
+    ("958", "pages of specification."),
+    ("406k", "lines of compiler written in Draconyx."),
+    ("310", "diagnostic codes, each explained."),
     ("12", "compiler packages, all written in Draconyx."),
-    ("693", "design rulings ratified."),
+    ("742", "design rulings ratified."),
 ]
 
 # The loop the language is built for (spec 01-vision:71: generate, observe, repair).
@@ -570,13 +570,13 @@ NAME_SOURCE = ("Attic Inscriptions Online, ML 86: decree to republish Draco's la
                "https://atticinscriptions.com/inscription/ML/86")
 
 STATUS = [
-    ("Specification", "33 sections, a 935-page PDF with 775 code blocks. The blocks copied from the example packages are checked against them byte for byte."),
+    ("Specification", "33 sections, a 958-page PDF with 776 code blocks. The blocks copied from the example packages are checked against them byte for byte."),
     ("Toolchain", "Lexer, parser, resolver, type checker, ownership checker, LLVM back end, canonical formatter, linter, test runner and package tools, all in one `drx` command."),
     ("Agent daemon", "The spec fixes 36 JSON-RPC methods, among them outline, get-def, slice, search, who-calls, what-breaks-if, put-def, put-defs, fork, verify, `delta-card` and `resume-card`. The daemon that serves them is not in the Draconyx compiler yet; outline, get-def, rename-def and package-card answer today as `drx` commands."),
-    ("Diagnostics", "352 codes in use, each with an explain entry."),
-    ("Self-hosting", "The whole compiler is written in Draconyx: 12 packages, from the lexer to the LLVM back end, about 384,000 lines, with no Rust left. It builds itself, and its second and third builds of itself are the same bytes. The binaries `drx build` makes come from its own LLVM back end."),
-    ("Native code", "`drx build` compiles a package to a native binary through LLVM. As of 5 December 2026, all 391 programs of the test corpus print and exit exactly as expected, byte for byte."),
-    ("Design record", "693 design rulings ratified; four example packages: an online shop, a JSON reader, FlashAttention and a native bridge; a gallery of 20 common patterns written beside C++, Zig, Java and Elixir; and a 22,490-line standard library written in Draconyx."),
+    ("Diagnostics", "310 codes in use, each with an explain entry."),
+    ("Self-hosting", "The whole compiler is written in Draconyx: 12 packages, from the lexer to the LLVM back end, about 406,000 lines, with no Rust left. It builds itself, and its second and third builds of itself are the same bytes. The binaries `drx build` makes come from its own LLVM back end."),
+    ("Native code", "`drx build` compiles a package to a native binary through LLVM. As of 11 December 2026, all 514 programs of the test corpus print and exit exactly as expected, byte for byte."),
+    ("Design record", "742 design rulings ratified; four example packages: an online shop, a JSON reader, FlashAttention and a native bridge; a gallery of 20 common patterns written beside C++, Zig, Java and Elixir; and a 23,684-line standard library written in Draconyx."),
     ("Release", "In development, first commit 20 July 2026. The compiler is now written entirely in Draconyx; it has no public release yet."),
 ]
 
