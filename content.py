@@ -149,8 +149,8 @@ REASONS = [
         "ships": "Ships today: globals declared in a module, with a value or without; a binding by the global's "
                  "path; the standard library's console and clock as globals; AX0501, with call chains through "
                  "callees and through function values passed to a standard function such as `map`; and the globals "
-                 "each definition reaches, in the outline. Not built yet: a native build of a program that writes a "
-                 "field of a global outside a `with` block.",
+                 "each definition reaches, in the outline. Not built yet: a native build of a program that writes, "
+                 "outside a `with` block, a field of a global whose value has a destructor.",
         "unlike": "In Python, Go and Rust a global that nobody set is found only when the code runs: Python's "
                   "module-level `None`, Go's nil package variable and Rust's empty `OnceLock` fail at the first "
                   "use, and no compiler lists the globals a function reaches.",
@@ -448,10 +448,10 @@ LOOP = [
 FEATURE_GROUPS = [
     ('Types and algebra', [
         ('Concepts: named, but never declared', "Write the functions and the type satisfies the concept. No impl blocks, and no two modules can give one type two meanings.", 'ships'),
-        ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'partial'),
-        ('Checked types: a rule the build proves', "A checked type is a base type with a named rule, as in `type Percent extend Int when percent_is_valid`. The build proves the rule wherever a value enters the type and refuses an assignment the code does not prove; an `if` that checks the rule proves it for the lines after it. Only raw memory the program trusts is checked while it runs.", 'partial'),
+        ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'ships'),
+        ('Checked types: a rule the build proves', "A checked type is a base type with a named rule, as in `type Percent extend Int when percent_is_valid`. The build proves the rule wherever a value enters the type and refuses an assignment the code does not prove; an `if` that checks the rule proves it for the lines after it. Only raw memory the program trusts is checked while it runs.", 'ships'),
         ('Dispatch on what a type can do', 'Write one function with an arm for each concept. The compiler picks the arm by the functions a type has, and checks that the arms cover every type the function takes.', 'ships'),
-        ('Generics that infer the hard parts', 'Variance and const-generic shapes are worked out by the compiler, not annotated by the model.', 'partial'),
+        ('Generics that infer the hard parts', 'Variance and const-generic shapes are worked out by the compiler, not annotated by the model.', 'ships'),
         ('Calling itself unchanged is a build error', "A function that calls itself with its parameters unchanged, by its name or through its operator (`left - right` inside `sub`), is a build error on any path, even when another path ends. Recursion with changed values is allowed. Rust, Swift and Clang (with `-Wall`) warn only when every path calls itself; Java never warns.", 'ships'),
     ]),
     ('Memory and ownership', [
@@ -477,7 +477,7 @@ FEATURE_GROUPS = [
         ('`Tainted`: a typed defense against prompt injection', "Model output, console and network input, the command line, a started program's output, and sandboxed and isolated foreign calls give a `Tainted` value, and the program never makes one. Passing one to a plain parameter, or to a prompt's instruction slot, is compile error AX1001.", 'ships'),
         ('`validate`: the way out of `Tainted` is a check', "`validate` lets a `Tainted` value into a checked type, such as `type Email extend String when email_is_valid`, only by running its named rule. A failure is handled on the spot; for a type with fields or a call, `Invalid` lists every field or parameter that failed, with each type's doc as its message.", 'partial'),
         ('`trust` blocks: unsafe code, held to seven powers', "Draconyx has no `unsafe`. `trust` unlocks exactly seven operations the compiler cannot check, such as calling a trusted function, making a raw pointer or reading through one with `@pointer`, and nothing else: inside a `trust:` block, ownership and borrow checks still run. `drx audit trust` lists every trusted block with its module, location and code hash, and the doc of the function around it says what it vouches for.", 'partial'),
-        ('With blocks: one keyword for receiver, destructuring and scoped release', "One `with` covers Python's context managers, Rust's RAII and multi-value destructuring, even at the end of a pipeline.", 'partial'),
+        ('With blocks: one keyword for receiver, destructuring and scoped release', "One `with` covers Python's context managers, Rust's RAII and multi-value destructuring, even at the end of a pipeline.", 'ships'),
     ]),
     ('AI and numerics', [
         ('Shapes and named axes in the type', "A tensor's dtype, axis names and sizes belong to its type, so a tensor passed where a signature declares another shape fails at compile time, before any array is allocated.", 'partial'),
@@ -489,7 +489,7 @@ FEATURE_GROUPS = [
          "functions, modules and code are values that std's `reflect` describes, and a command in a function's doc can "
          "replace that function, but nothing you wrote is edited and no rule is added to the grammar. A "
          "library can check an SQL query written as a template, an interpolated string whose values are kept apart, while the program builds, as SQLx does for Rust.",
-         'partial'),
+         'ships'),
     ]),
 ]
 
