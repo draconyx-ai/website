@@ -651,7 +651,7 @@ main() -> None:
 STATS = [
     ("943", "pages of specification."),
     ("406k", "lines of compiler written in Draconyx."),
-    ("310", "diagnostic codes, each explained."),
+    ("311", "diagnostic codes, each explained."),
     ("12", "compiler packages, all written in Draconyx."),
     ("742", "design rulings ratified."),
 ]
@@ -835,7 +835,7 @@ STATUS = [
     ("Specification", "33 sections, a 943-page PDF with 776 code blocks. The blocks copied from the example packages are checked against them byte for byte."),
     ("Toolchain", "Lexer, parser, resolver, type checker, ownership checker, LLVM back end, canonical formatter, linter, test runner and package tools, all in one `drx` command."),
     ("Agent daemon", "The spec fixes 36 JSON-RPC methods, among them outline, get-def, slice, search, who-calls, what-breaks-if, put-def, put-defs, fork, verify, `delta-card` and `resume-card`. `drx serve` answers 25 of them today, with `drx rpc` as its one-shot form; fork, verify, what-breaks-if and resume-card are among those still to come."),
-    ("Diagnostics", "310 codes in use, each with an explain entry."),
+    ("Diagnostics", "311 codes in use, each with an explain entry."),
     ("Self-hosting", "The whole compiler is written in Draconyx: 12 packages, from the lexer to the LLVM back end, about 406,000 lines, with no Rust left. It builds itself, and its second and third builds of itself are the same bytes. The binaries `drx build` makes come from its own LLVM back end."),
     ("Native code", "`drx build` compiles a package to a native binary through LLVM. As of 11 December 2026, all 514 programs of the test corpus print and exit exactly as expected, byte for byte."),
     ("Design record", "742 design rulings ratified; four example packages: an online shop, a JSON reader, FlashAttention and a native bridge; a gallery of 20 common patterns written beside C++, Zig, Java and Elixir; and a 23,684-line standard library written in Draconyx."),
