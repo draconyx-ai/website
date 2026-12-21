@@ -677,11 +677,14 @@ FEATURE_GROUPS = [
     ]),
 ]
 
-# Head-to-head: only rows where Draconyx ships today. Cells verified per language (2026-11-16).
+# Head-to-head: rows where Draconyx ships today, and the laws row, whose Draconyx cell is 'spec' (in the spec, not
+# built), as its reason's pill. Cells verified per language (2026-11-16; the laws and hot swap rows 2026-12-21).
 VERSUS_LANGS = ['Draconyx', 'Python', 'Java', 'Kotlin', 'C#', 'C++', 'Rust', 'Go', 'Swift', 'Zig', 'Elixir', 'Haskell', 'Mojo']
 VERSUS = [
+    ('Laws written in the code, tested on generated values or proven by the build.', ['spec', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part']),
     ('Every error has a code and an explain entry, with JSON repair edits from the compiler itself.', ['yes', 'no', 'part', 'part', 'part', 'part', 'part', 'no', 'part', 'no', 'no', 'part', 'no']),
     ("Edits addressed by definition name, type-checked before they're written.", ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
+    ("A running program changed with no restart, types and concepts included, by the language's own toolchain.", ['yes', 'part', 'part', 'part', 'part', 'part', 'part', 'no', 'part', 'no', 'yes', 'part', 'no']),
     ('Compiler-computed map of the globals each function reaches, through the whole call chain.', ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
     ('Model output typed untrusted at its standard-library source.', ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
     ('Named arguments required at every multi-argument call of a declared function by its name.', ['yes', 'part', 'no', 'no', 'no', 'no', 'no', 'no', 'part', 'no', 'no', 'no', 'part']),
@@ -694,30 +697,45 @@ VERSUS = [
 VERSUS_NOTES = {
     'Python': [
         'Named arguments required at every multi-argument call of a declared function by its name: The author can opt in with keyword-only parameters after a bare `*` (PEP 3102), and calling them positionally is then a TypeError. But that is opt-in, and the error comes at run time, not compile time.',
+        'Laws written in the code: Hypothesis, a third-party library, tests properties on generated values. Each law is restated as a test function, and nothing proves it.',
+        'A running program changed with no restart: `importlib.reload`, in the standard library, runs a module again, but objects made before keep their old classes, and names imported elsewhere still point at the old functions.',
     ],
     'Java': [
         'Every error has a code and an explain entry: javac has stable internal diagnostic keys (e.g. compiler.err.cant.resolve), shown with -XDrawDiagnostics, but has no explain command and no machine-readable fixes. Quick-fixes come from IDEs (Eclipse JDT problem IDs, IntelliJ).',
         'Missing and redundant match arms both rejected: Switch expressions and pattern switches must be exhaustive over enums and sealed types (compile error). Dominated case labels and duplicate constants are compile errors too.',
+        'Laws written in the code: jqwik, a third-party library for JUnit, tests properties on generated values. Nothing in the language states or proves a law.',
+        'A running program changed with no restart: HotSwap redefines classes in a running JVM, through a debugger or an agent, but only method bodies. Adding a field or a method, or changing a class hierarchy, needs a restart.',
     ],
     'Kotlin': [
         'Every error has a code and an explain entry: K2 diagnostics have internal names such as UNRESOLVED_REFERENCE. The documented -Xrender-internal-diagnostic-names flag prints them alongside warnings, and @Suppress and -Xwarning-level accept warning names. kotlinc has no explain command and no machine-readable repair edits; quick-fixes come from the IDE, not the compiler.',
         'Missing and redundant match arms both rejected: A when used as an expression must be exhaustive on any subject (a compile error otherwise), and since Kotlin 1.7 a when statement on an enum, sealed or Boolean subject must be too. A when statement on other subjects, such as Int or String, can leave cases out. Duplicate conditions and a redundant else only get warnings.',
+        "Laws written in the code: Kotest's property testing, a third-party library, tests properties on generated values. Nothing in the language states or proves a law.",
+        'A running program changed with no restart: On the JVM, Kotlin gets HotSwap, through a debugger: method bodies only.',
     ],
     'C#': [
         'Every error has a code and an explain entry: Every Roslyn diagnostic has a stable CSxxxx ID, and analyzers/code fixes ship in the SDK (dotnet format applies them). There is no built-in explain command; explanations live in the docs on learn.microsoft.com.',
         'Mutation and moves spelled in the argument list of every call: `ref`/`out` (and optionally `in`) must be written at the call site. Mutation through reference-type arguments and receivers is unmarked, and there is no move semantics.',
         'Missing and redundant match arms both rejected: A subsumed/unreachable arm is an error (CS8510 in switch expressions, CS8120 in switch statements). A non-exhaustive switch expression is only warning CS8509, even over the union types C# 15 added, and switch statements get no exhaustiveness check.',
+        'Laws written in the code: FsCheck and CsCheck, third-party libraries, test properties on generated values. Nothing in the language states or proves a law.',
+        'A running program changed with no restart: .NET Hot Reload, in the SDK (`dotnet watch`) and Visual Studio, applies many edits to a running app, but an edit the runtime cannot apply, such as some changes to a type, is a "rude edit" and needs a restart.',
     ],
     'C++': [
         'Every error has a code and an explain entry: There is no single reference compiler. MSVC gives errors stable codes (C2065, C2440...) with an online docs entry for each, but it has no built-in explain command. Clang and GCC emit machine-readable fix-its (clang -fdiagnostics-parseable-fixits; GCC -fdiagnostics-format=json/sarif), but GCC and Clang errors have no stable numeric codes.',
         'Mutation and moves spelled in the argument list of every call: To move from a named lvalue you must write std::move/std::forward at the call site. Moves of temporaries and return values are implicit, and std::move is only a cast, so a moved-from object stays usable. Mutation through a non-const reference parameter or a method receiver is not marked.',
         'Missing and redundant match arms both rejected: A duplicate case label in a switch is always a compile ERROR. A missing enumerator in an enum switch is a warning (-Wswitch, on in -Wall) and becomes an error only by opt-in (-Werror=switch).',
+        'Laws written in the code: RapidCheck, a third-party library, tests properties on generated values. Nothing in the language states or proves a law.',
+        "A running program changed with no restart: The language and its compilers have no hot swap. Live++, a commercial add-on, and MSVC's Edit and Continue, under the Visual Studio debugger, patch native functions in a running program, with limits on changes to a type's layout.",
     ],
     'Rust': [
         'Every error has a code and an explain entry: Many rustc errors carry stable E-codes with `rustc --explain`, and `--error-format=json` emits suggestions marked MachineApplicable, which `cargo fix` / `cargo clippy --fix` apply. Not every diagnostic has a code: many errors and all lints lack E-codes.',
         'Mutation and moves spelled in the argument list of every call: `&mut buffer` is written at the call site for free-function args. Moves are not marked, and method calls auto-borrow `&mut self` without a marker.',
         'Missing and redundant match arms both rejected: A non-exhaustive match is a hard error (E0004) on every match. Unreachable or redundant arms only trigger the warn-by-default `unreachable_patterns` lint (an error only with deny/-D warnings).',
         "Ownership and borrows checked at compile time: Use-after-move and aliased &mut are rejected statically, with no tracing GC. But Rust has lifetime annotation syntax ('a), so it meets two of the three conditions.",
+        'Laws written in the code: proptest and quickcheck, third-party crates, test properties on generated values. Nothing in the language states or proves a law.',
+        "A running program changed with no restart: rustc and Cargo have no hot swap. hot-lib-reloader, an add-on crate, reloads functions from a dynamic library the program loads, and a change to a type's layout needs a restart.",
+    ],
+    'Go': [
+        'Laws written in the code: `testing/quick`, in the standard library and frozen, and native fuzzing test properties on generated values. Each law is restated as a test function, and nothing proves it.',
     ],
     'Swift': [
         'Every error has a code and an explain entry: Swift 6.1/6.2 diagnostic groups (e.g. [#StrictMemorySafety]) have names and documentation pages, but most errors have no code. Fix-its are built in and can be exported in machine-readable form (serialized diagnostics, -emit-fixits-path).',
@@ -725,19 +743,29 @@ VERSUS_NOTES = {
         'Mutation and moves spelled in the argument list of every call: & is required at the call site for inout. consume (SE-0366) is optional. Mutating method calls on receivers are not marked.',
         "Missing and redundant match arms both rejected: A non-exhaustive switch is a compile error. A duplicate or unreachable case is only a warning ('case is already handled by previous patterns').",
         'Ownership and borrows checked at compile time: Swift uses ARC, not a tracing GC. It has no stable lifetime syntax (@lifetime for ~Escapable is still experimental). ~Copyable types reject use-after-consume statically.',
+        'Laws written in the code: SwiftCheck, a third-party library, tests properties on generated values. Nothing in the language states or proves a law.',
+        'A running program changed with no restart: InjectionIII, a third-party tool, injects changed functions into a running debug build on Apple platforms. The Swift toolchain has no hot swap of its own, and a change to stored properties needs a restart.',
     ],
     'Zig': [
         "Mutation and moves spelled in the argument list of every call: Zig parameters are immutable, so a caller has to write &x at the call site to let a callee mutate a local, much like Rust's &mut. Method receivers auto-take the address, an already-held pointer passes unmarked, and moves don't exist.",
         'Missing and redundant match arms both rejected: On an enum or tagged-union switch, a missing prong is a compile error, so is a duplicate prong, and so is an else prong once every case is handled. (Integer switches need an else.)',
+        'Laws written in the code: The test runner can fuzz a test with `std.testing.fuzz`. A property is restated as a test, and nothing proves it.',
+    ],
+    'Elixir': [
+        'Laws written in the code: StreamData, a library from the Elixir team, tests properties with `ExUnitProperties`. Nothing in the language states or proves a law.',
+        "A running program changed with no restart: The BEAM loads a new version of a module beside the old one while the program runs, and an OTP release upgrade moves a process's state with `code_change`. It swaps code on a virtual machine, not native code.",
     ],
     'Haskell': [
         "Every error has a code and an explain entry: Since 9.6, GHC tags most diagnostics with [GHC-nnnnn] codes, and -fdiagnostics-as-json emits them, but GHC ships no explain command. The Haskell Foundation's separate error index documents only about 130 GHC codes, and the JSON hints are prose strings, not machine-applicable repair edits.",
         'Missing and redundant match arms both rejected: -Woverlapping-patterns (redundant arms) is on by default and -Wincomplete-patterns (missing arms) comes with -W or -Wall, but both are warnings; rejecting a match takes -Werror or -Werror=incomplete-patterns.',
+        'Laws written in the code: QuickCheck, the library that started property testing, and Hedgehog test properties on generated values. A proof takes an add-on such as LiquidHaskell.',
+        'A running program changed with no restart: GHC has no swap for a running compiled program. Add-ons such as rapid and essence-of-live-coding reload code in a GHCi session and keep the values they are told to keep.',
     ],
     'Mojo': [
         "Named arguments required at every multi-argument call of a declared function by its name: Mojo supports Python-style keyword-only parameters (after `*` in the signature), so an author can opt in to required labels, as in Python. The default is optional, so Mojo scores the same as Python.",
         'Mutation and moves spelled in the argument list of every call: Ownership transfer is written `buffer^` at the call site, but passing to a `mut` parameter is unmarked.',
         "Ownership and borrows checked at compile time: Static move and borrow checking (use-after-move, argument exclusivity, and reference-invalidation diagnostics in 1.0), ASAP destruction with no tracing GC, but explicit origin parameters (Mojo's lifetimes) exist. That is two of three.",
+        "Laws written in the code: The standard library's `testing.prop` runs property tests on generated values. Each law is restated as a test, and nothing proves it.",
     ],
 }
 
