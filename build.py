@@ -107,7 +107,7 @@ def quote(text):
 
 
 # The language's keywords in the ruled syntax (no def or let; concepts; take; comments start with //).
-KEYWORDS = {"concept", "example", "take", "borrow", "clone", "share", "trust", "match", "module", "override", "abstract",
+KEYWORDS = {"concept", "law", "checked", "proven", "proof", "example", "take", "borrow", "clone", "share", "trust", "match", "module", "override", "abstract",
             "type", "any", "if", "elif", "else", "for", "in", "return", "when", "otherwise", "fail", "use", "yield", "super", "extend", "const"}
 # A Draconyx line in pieces: a closed """ text (a one-line doc), a """ left open to the end of the line (a doc that
 # goes on below, down to the line holding the closing """), a "string", or a // comment to the end of the line.
@@ -434,8 +434,9 @@ def latest_posts(posts):
 def build_html(posts=()):
     reasons = []
     for i, r in enumerate(C.REASONS, 1):
-        pill = ('<span class="pill ships">Ships today</span>' if r["state"] == "ships"
-                else '<span class="pill gaps">Ships, with gaps</span>')
+        pill = {"ships": '<span class="pill ships">Ships today</span>',
+                "partial": '<span class="pill gaps">Ships, with gaps</span>',
+                "specified": '<span class="pill spec">In the spec</span>'}[r["state"]]
         body = "".join(f"<p>{md(p)}</p>" for p in r["body"])
         fig = ""
         if r["sample"]:
@@ -473,7 +474,7 @@ def build_html(posts=()):
     spec = f'<a class="btn" href="{e(C.SPEC_PDF)}">Read the spec (PDF)</a>' if C.SPEC_PDF else ""
 
     description = ("Draconyx is a programming language designed for AI coding agents. Its compiler gives structured "
-                   "diagnostics with edits and proves the rules of its checked types.")
+                   "diagnostics with edits, and the laws in its code are checked, not trusted.")
     return head(TITLE, description, "/", SITE_NAME, f"{C.HERO['headline']} A programming language designed for its AI author.",
                 verify=True, css=HOME_BLOG_CSS if posts else "", extra=structured_data(description)) + topbar("/") + f"""<main id="main">
 <div class="hero"><div class="wrap">
@@ -520,7 +521,7 @@ def build_html(posts=()):
 <section id="language"><div class="wrap">
 <p class="kicker">The whole language</p>
 <h2>Built for agents. Complete for everything else.</h2>
-<p class="lede">One language from the type system to the cluster: ownership without a garbage collector, checked types, structured concurrency, remote values, a numerical core. Every card says exactly where it stands.</p>
+<p class="lede">One language from the type system to the cluster: ownership without a garbage collector, laws and checked types, structured concurrency, remote values, a numerical core. Every card says exactly where it stands.</p>
 <div class="fgroups">{fgroups}</div>
 </div></section>
 

@@ -36,7 +36,7 @@ HERO = {
     "subhead": (
         "Python, Rust and Go were designed for a human at a keyboard. Draconyx was designed for the "
         "model in the loop: errors that come back as data, edits addressed by name and checked before they land, "
-        "types whose rules the build proves, and every global a function reaches printed in its outline."
+        "laws that are checked, not trusted, and every global a function reaches printed in its outline."
     ),
 }
 
@@ -218,6 +218,67 @@ summarize(take email: Tainted<String>) -> Prompt:
     prompt(instruction = "Summarize the message.", data = [take email])""",
                    "The `Tainted` email as the instruction is compile error AX1001; kept as data, it is allowed."),
         "cites": ["12-services-di-permissions:599-658"],
+    },
+    {
+        "id": "laws",
+        "state": "specified",
+        "title": "Laws are checked. Not trusted.",
+        "body": [
+            "A law is a claim about a function that must hold for every value of its parameters, written in the code "
+            "beside the function: `law`, a name, the parameters with their types, and a mode. A test checks the cases "
+            "someone wrote; a law checks the cases nobody thought of, and the build checks it again at every change.",
+            "A `checked` law is tried on many values that the build makes from the types of its parameters, and a "
+            "failure prints the smallest values that break it. A `proven` law holds for every value: the build's "
+            "solver proves it, or the build checks a written `proof` step by step. A law marked `trust` is taken as "
+            "true with no check, and the package counts each one. `drx test` runs the checked laws with the tests and "
+            "examples, a release build needs them to pass, and the `proof` target refuses any law that is not proven.",
+        ],
+        "ships": "In the spec, not in the first compiler, whose `drx test` runs tests and examples.",
+        "unlike": "Python, Rust and Go state laws like Ord/Hash consistency only in documentation; "
+                  "the compiler never sees them. Property testing is a third-party library (Hypothesis, "
+                  "proptest) or, in Go, stdlib testing/quick and fuzzing, and someone must restate each law as a "
+                  "test by hand.",
+        "sample": ("draconyx", """module prices
+
+\"\"\" Tells whether the shop can charge `price`: from 0 to 10,000 euros.
+
+    * price: the price checked, in cents
+    -> whether the shop can charge it
+\"\"\"
+price_is_valid(price: Int) -> Bool:
+    price >= 0 and price <= 1000000
+
+\"\"\" A price the shop can charge, in cents. \"\"\"
+type Price extend Int when price_is_valid
+
+\"\"\" Gives `price` with VAT at 4 percent.
+
+    * price: the price without VAT
+    -> the price with VAT, in cents
+\"\"\"
+with_vat(price: Price) -> Int:
+    price + price * 4 / 100
+
+\"\"\" A dearer price stays dearer once VAT is added.
+
+    * low: the lower of the two prices
+    * high: the higher of the two prices
+\"\"\"
+law vat_keeps_the_order(low: Price, high: Price) checked:
+    low <= high ==> (with_vat(low) <= with_vat(high))
+
+\"\"\" VAT adds one part in 25 of the price.
+
+    * price: the price VAT is added to
+\"\"\"
+law vat_is_one_part_in_25(price: Price) proven:
+    with_vat(price) == price + price / 25
+
+main() -> None:
+    print("{with_vat(1000)}")  // prints: 1040""",
+                   "Two laws about with_vat: the build tries the first on many prices and proves the second for "
+                   "every price."),
+        "cites": ["14-law-verification:8-38", "14-law-verification:39-111", "14-law-verification:215-255"],
     },
     {
         "id": "calls",
@@ -441,7 +502,7 @@ LOOP = [
     ("Generate", "The model writes one definition, addressed by its name."),
     ("Check", "The whole program is checked before a single byte lands."),
     ("Verdict", "Errors come back as data: a stable code, exact spans, ranked fixes."),
-    ("Repair", "The model applies a ranked fix and sends the definition back to be checked."),
+    ("Repair", "The model applies a ranked fix, or reads the smallest values that break a law."),
 ]
 
 # The whole language: (group title, [(name, pitch, status)]). status: ships | partial | specified.
@@ -449,6 +510,7 @@ FEATURE_GROUPS = [
     ('Types and algebra', [
         ('Concepts: named, but never declared', "Write the functions and the type satisfies the concept. No impl blocks, and no two modules can give one type two meanings.", 'ships'),
         ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'ships'),
+        ('Laws: claims about functions, checked or proven by the build', "A `law` states what a function must do for every value of its parameters, as in `law vat_keeps_the_order(low: Price, high: Price) checked:`. The build tries a `checked` law on many values made from the parameters' types and prints the smallest that break it, proves a `proven` law for every value, and counts each law taken on `trust`.", 'specified'),
         ('Checked types: a rule the build proves', "A checked type is a base type with a named rule, as in `type Percent extend Int when percent_is_valid`. The build proves the rule wherever a value enters the type and refuses an assignment the code does not prove; an `if` that checks the rule proves it for the lines after it. Only raw memory the program trusts is checked while it runs.", 'ships'),
         ('Dispatch on what a type can do', 'Write one function with an arm for each concept. The compiler picks the arm by the functions a type has, and checks that the arms cover every type the function takes.', 'ships'),
         ('Generics that infer the hard parts', 'Variance and const-generic shapes are worked out by the compiler, not annotated by the model.', 'ships'),
@@ -561,7 +623,7 @@ NAME = [
     "Draconyx (“dragon claw”) is a Late Jurassic ornithopod dinosaur from Portugal: a real creature.",
     "Its first half, Latin draco from Greek drákōn, is also the name of Draco, who around 621 BC gave Athens its first "
     "written laws: rules set down in public for every citizen to read, instead of kept and interpreted by "
-    "a few. That is the idea here, rules written in the code and enforced by the machine.",
+    "a few. That is the idea here, laws written in the code and enforced by the machine.",
     "Athens inscribed its laws on rotating wooden tablets called axones. When Draco's homicide law was "
     "republished in 409/8 BC, the stone copy was headed “first axon”. Draconyx source files end in `.ax`.",
     "And yes, draconian: about correctness, so your agents don't have to be.",
