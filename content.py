@@ -259,18 +259,9 @@ type Price extend Int when price_is_valid
 with_vat(price: Price) -> Int:
     price + price * 4 / 100
 
-\"\"\" A dearer price stays dearer once VAT is added.
-
-    * low: the lower of the two prices
-    * high: the higher of the two prices
-\"\"\"
 law vat_keeps_the_order(low: Price, high: Price) checked:
     low <= high ==> (with_vat(low) <= with_vat(high))
 
-\"\"\" VAT adds one part in 25 of the price.
-
-    * price: the price VAT is added to
-\"\"\"
 law vat_is_one_part_in_25(price: Price) proven:
     with_vat(price) == price + price / 25
 

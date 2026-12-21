@@ -242,17 +242,11 @@ word_of(steps: Int) -> Signed16:
     word
 example word_of(steps_of(max_horizontal_bias)) == steps_of(max_horizontal_bias)
 
-""" Law 1. On this rocket the protection never has to act: the word is the count itself.
-
-    * bias: a horizontal bias inside the trajectory data
-"""
+// Law 1. On this rocket the protection never has to act: the word is the count itself.
 law flight_bias_keeps_its_count(bias: FlightBias) checked:
     word_of(steps_of(bias)) == steps_of(bias)
 
-""" Law 2. The protection changes no count that fits, and the solver proves it for every Int.
-
-    * steps: any count of steps
-"""
+// Law 2. The protection changes no count that fits, and the solver proves it for every Int.
 law a_count_that_fits_is_kept(steps: Int) proven:
     signed16_is_valid(steps) ==> (word_of(steps) == steps)
 ```

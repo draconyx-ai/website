@@ -255,10 +255,6 @@ checked_name(take text: String) -> SafeName:
     name: SafeName = text
     name
 
-""" A name that is already safe comes out of the cleaner as it went in.
-
-    * name: a safe name, cleaned again
-"""
 law a_safe_name_is_kept(name: SafeName) checked:
     clean_name(name) == name
 ```
