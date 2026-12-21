@@ -297,7 +297,7 @@ table.versus{width:100%;table-layout:fixed;border-collapse:collapse;min-width:@V
 .m{display:inline-grid;place-items:center;width:28px;height:28px;clip-path:var(--pebble);font-weight:900;font-size:15px}
 .m.yes{background:var(--olive);color:#fff}.m.part{background:var(--gap-bg);color:var(--gap)}.m.no{color:var(--muted);opacity:.7}
 .vlegend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0 0;font-size:14px;color:var(--muted)}
-.vlegend span{display:inline-flex;align-items:center;gap:7px}.vlegend .m{width:24px;height:24px;font-size:13px}
+.vlegend .vk{display:inline-flex;align-items:center;gap:8px;line-height:1.3}.vlegend .m{flex:none}
 .vnote{margin-top:14px;max-width:90ch}
 details.fine{--cut:var(--cut3);margin-top:16px;padding:15px 19px 17px}
 details.fine summary{cursor:pointer;font-weight:700}
@@ -476,7 +476,9 @@ def build_html(posts=()):
     marks = {"yes": ('<span class="m yes" aria-hidden="true">&#10003;</span>', "built in"),
              "part": ('<span class="m part" aria-hidden="true">&#9680;</span>', "partly or via an add-on"),
              "no": ('<span class="m no" aria-hidden="true">&#10005;</span>', "no")}
-    vlegend = ('<p class="vlegend">' + " ".join(f'<span>{m} {e(t)}.</span>' for m, t in marks.values()) + "</p>")
+    # The legend's marks are the table's own, the same box and size, each glyph centred in it; one gap to its label.
+    vlegend = ('<p class="vlegend">' + "".join(f'<span class="vk">{m}<span>{e(t)}.</span></span>' for m, t in marks.values())
+               + "</p>")
     vhead = "".join(f'<th scope="col"{" class=\"us\"" if i == 0 else ""}>{e(l)}</th>' for i, l in enumerate(C.VERSUS_LANGS))
     vrows = "".join(
         "<tr><th scope=\"row\">" + e(row) + "</th>" + "".join(
