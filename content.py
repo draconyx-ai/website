@@ -218,10 +218,10 @@ proof the_gone_title_is_gone(titles: List<String>, gone: String):
             "an applied flag, the tree hash, the diagnostics and an impact diff, so the agent never needs a "
             "second query to learn what its edit did.",
         ],
-        "ships": "Ships today: `drx rename-def`, which renames a definition and every reference to it by name, "
-                 "checks the whole program before anything is written, reports the new errors and the impact, and "
-                 "writes every changed file or none. Not built yet: `drx serve` and `drx rpc`, a write of a "
-                 "definition's new text, and the `base` tree hash that refuses a write the workspace has moved past.",
+        "ships": "Ships today: `drx serve`, the daemon, and `drx rpc`, its one-shot form, with `put-def`, `put-defs`, "
+                 "`new-def`, `delete-def` and `rename-def`. A write is refused when the workspace has moved past its "
+                 "`base`, the whole program is checked before anything is written, and the reply carries the new "
+                 "errors and the impact. Not built yet: the current text of each definition in a conflict reply.",
         "unlike": "Python, Rust and Go define no such write interface. Agents patch text by string "
                   "match, diff hunks or range-keyed LSP edits. Codemod tools (LibCST, rust-analyzer "
                   "SSR) are add-ons with no tree-hash precondition, no type check before the bytes land and no "
@@ -229,19 +229,18 @@ proof the_gone_title_is_gone(titles: List<String>, gone: String):
         "sample": ("shell", """$ drx rpc . put-def '{"address": "inventory.reprice",
     "base": "deadbeef", "text": "\\"\\"\\" ... \\"\\"\\"\\nreprice(...) -> Int: ..."}'
 
-# the workspace moved since `base`: refused, with the current text
+# the workspace moved since `base`: refused, with the current tree
 {"code": -32000, "message": "the workspace has moved since `base`",
  "data": {"kind": "conflict", "detail": {"base": "deadbeef",
-   "current_tree": "def6ed83...", "addresses": ["inventory.reprice"],
-   "current": [{"address": "shop.inventory.reprice",
-     "text": "\\"\\"\\" Raises `price` by `pct` percent.\\n\\n    * price: the price to raise\\n    * pct: the percentage to raise it by\\n\\"\\"\\"\\nreprice(price: Int, pct: Int) -> Int:\\n    price + price * pct / 100\\n"}]}}}
+   "current_tree": "818f1303...", "addresses": ["inventory.reprice"],
+   "current": []}}}
 
 # a write that fails the check: same shape as success, nothing written
-{"tree": "def6ed83...", "applied": false, "new_errors": 1,
+{"tree": "818f1303...", "applied": false, "new_errors": 1,
  "diagnostics": [{"code": "AX1001",
    "message": "type mismatch: expected `Int`, found `String`"}],
  "impact": {"broken_consumers": [{"address": "shop.inventory.reprice",
-   "codes": ["AX1001"]}]}}""", "Daemon replies, abridged (hashes trimmed, fields elided; the definition's text shown in the current doc syntax)."),
+   "codes": ["AX1001"]}]}}""", "Replies of `drx rpc`, abridged: hashes trimmed, fields left out."),
         "cites": ["26-agent-interface:95-99", "26-agent-interface:188-196", "26-agent-interface:669-776", "32-agent-conformance:1106-1131", "25-tooling:881"],
     },
     {
@@ -556,7 +555,7 @@ main() -> None:
     },
     {
         "id": "determinism",
-        "state": "partial",
+        "state": "ships",
         "title": "Same tree, same answer. Every time.",
         "body": [
             "`drx serve` is a local JSON-RPC 2.0 daemon. Every response is a pure function of the toolchain "
@@ -567,20 +566,20 @@ main() -> None:
             "hash unchanged, while `count * 2` becoming `2 * count` moves it. The daemon holds no ambient authority, and "
             "its handshake lists everything it can reach.",
         ],
-        "ships": "Ships today: each definition's hash over its typed core. Not built yet: `drx serve`, the daemon "
-                 "whose every response carries the tree hash, with its deterministic pages, its stable error kinds "
-                 "and its handshake.",
+        "ships": "Ships today: `drx serve` and its one-shot form `drx rpc`, whose every response carries the tree "
+                 "hash, with deterministic pages, stable error kinds and the handshake, and each definition's hash "
+                 "over its typed core. The daemon's `verify` is not built yet.",
         "unlike": "pyright, rust-analyzer and gopls speak LSP: definitions addressed by file and "
                   "cursor, per-document versions but no whole-tree hash, no byte-identical guarantee, no "
                   "authority model. rust-analyzer routinely runs cargo, build scripts and proc macros.",
         "sample": ("json", """→ {"jsonrpc": "2.0", "id": 1, "method": "initialize"}
 ← {"jsonrpc": "2.0", "id": 1, "result": {"protocol": "jsonrpc-2.0/ndjson",
-   "toolchain": "1f80fbc8e1c003a0...", "tree": "1902a039f0cc11b1...",
+   "toolchain": "b012403e6bf222e2...", "tree": "818f1303a66f8afd...",
    "methods": ["audit-trust", "call-path", "callees", "delete-def", "delta-card", ...],
    "authority": ["read: the workspace source tree",
      "read: the synthesized standard library",
      "write: workspace source under the package root",
-     "write: derived state under the package root's .draconyx/ (test verdicts, compiled summaries)",
+     "write: derived state under the package root's .draconyx/ (compiled summaries)",
      "no network", "no home directory", "no process spawning"]}}""",
                    "The daemon's handshake, abridged."),
         "cites": ["26-agent-interface:30-79", "26-agent-interface:138-186", "25-tooling:786-791", "32-agent-conformance:468-489"],
@@ -601,9 +600,9 @@ main() -> None:
             "it left off.",
         ],
         "ships": "Ships today: `drx outline`, with each definition's signature, derived facts, evidence line and "
-                 "the first line of its documentation, and `drx skill`, which prints the delta card. Not built yet: "
-                 "`slice`, `search`, `delta-card` and `resume-card` as daemon methods, and each card's count in "
-                 "`o200k_base` tokens.",
+                 "the first line of its documentation, `drx skill`, which prints the delta card, and the daemon's "
+                 "`outline`, `slice`, `search` and `delta-card`, each card counted in `o200k_base` tokens. Not built "
+                 "yet: `resume-card`.",
         "unlike": "Assembling context is the agent framework's job (repository maps, embeddings, file reads); "
                   "the language defines no briefing format and no token budget.",
         "sample": None,
@@ -757,7 +756,7 @@ NAME_SOURCE = ("Attic Inscriptions Online, ML 86: decree to republish Draco's la
 STATUS = [
     ("Specification", "33 sections, a 943-page PDF with 776 code blocks. The blocks copied from the example packages are checked against them byte for byte."),
     ("Toolchain", "Lexer, parser, resolver, type checker, ownership checker, LLVM back end, canonical formatter, linter, test runner and package tools, all in one `drx` command."),
-    ("Agent daemon", "The spec fixes 36 JSON-RPC methods, among them outline, get-def, slice, search, who-calls, what-breaks-if, put-def, put-defs, fork, verify, `delta-card` and `resume-card`. The daemon that serves them is not in the Draconyx compiler yet; outline, get-def, rename-def and package-card answer today as `drx` commands."),
+    ("Agent daemon", "The spec fixes 36 JSON-RPC methods, among them outline, get-def, slice, search, who-calls, what-breaks-if, put-def, put-defs, fork, verify, `delta-card` and `resume-card`. `drx serve` answers 25 of them today, with `drx rpc` as its one-shot form; fork, verify, what-breaks-if and resume-card are among those still to come."),
     ("Diagnostics", "310 codes in use, each with an explain entry."),
     ("Self-hosting", "The whole compiler is written in Draconyx: 12 packages, from the lexer to the LLVM back end, about 406,000 lines, with no Rust left. It builds itself, and its second and third builds of itself are the same bytes. The binaries `drx build` makes come from its own LLVM back end."),
     ("Native code", "`drx build` compiles a package to a native binary through LLVM. As of 11 December 2026, all 514 programs of the test corpus print and exit exactly as expected, byte for byte."),
