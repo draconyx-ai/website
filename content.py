@@ -188,7 +188,7 @@ proof the_gone_title_is_gone(titles: List<String>, gone: String):
         ],
         "ships": "Ships today: the JSON channel, the ownership checker's two-file edits with consequences, ranked candidates "
                  "(by fit at the use site, then edit distance, then import cost) for unknown names, labels and fields, "
-                 "explain for all 310 codes in use.",
+                 "explain for all 311 codes in use.",
         "unlike": "rustc's JSON has applicability but no per-edit consequence, and many diagnostics have no "
                   "code. CPython's “Did you mean” is prose. Go's compiler errors carry neither codes nor edits; fixes "
                   "come from gopls.",
@@ -319,7 +319,7 @@ Closed.""",
     },
     {
         "id": "authority",
-        "state": "partial",
+        "state": "ships",
         "title": "An unset global is a build error.",
         "body": [
             "A `$` name is a global variable, declared in a module. The standard library's console and clock come "
@@ -334,9 +334,10 @@ Closed.""",
         ],
         "ships": "Ships today: globals declared in a module, with a value or without; a binding by the global's "
                  "path; the standard library's console and clock as globals; AX0501, with call chains through "
-                 "callees and through function values passed to a standard function such as `map`; and the globals "
-                 "each definition reaches, in the outline. Not built yet: a native build of a program that writes, "
-                 "outside a `with` block, a field of a global whose value has a destructor.",
+                 "callees and through function values passed to a standard function such as `map`; the globals "
+                 "each definition reaches, in the outline; and native builds that write a global, or a field of one, "
+                 "anywhere, dropping the old value. Not built yet: the `drop` of a global declared with a value, "
+                 "when the program ends.",
         "unlike": "In Python, Go and Rust a global that nobody set is found only when the code runs: Python's "
                   "module-level `None`, Go's nil package variable and Rust's empty `OnceLock` fail at the first "
                   "use, and no compiler lists the globals a function reaches.",
@@ -426,7 +427,8 @@ summarize(take email: Tainted<String>) -> Prompt:
             "and `write(borrow printer: Printer, title: String)` live side by side, in one module or two, and each "
             "call picks by what it spells: no numbered names, and no guessing by position.",
         ],
-        "ships": "Ships today: all four diagnostics.",
+        "ships": "Ships today: all four diagnostics. Not built yet: AX0306 for a value small enough to copy, "
+                 "given to a `take` parameter with no word.",
         "unlike": "Rust and Go have no named arguments, so `resize(height, width)` compiles and looks right. "
                   "Python's keywords are optional unless the author opts in. Rust marks `&mut` but not a move, and method calls auto-borrow "
                   "their receiver unmarked. Go passes slices, maps and pointers unmarked while the callee "
