@@ -427,8 +427,7 @@ summarize(take email: Tainted<String>) -> Prompt:
             "and `write(borrow printer: Printer, title: String)` live side by side, in one module or two, and each "
             "call picks by what it spells: no numbered names, and no guessing by position.",
         ],
-        "ships": "Ships today: all four diagnostics. Not built yet: AX0306 for a value small enough to copy, "
-                 "given to a `take` parameter with no word.",
+        "ships": "Ships today: all four diagnostics.",
         "unlike": "Rust and Go have no named arguments, so `resize(height, width)` compiles and looks right. "
                   "Python's keywords are optional unless the author opts in. Rust marks `&mut` but not a move, and method calls auto-borrow "
                   "their receiver unmarked. Go passes slices, maps and pointers unmarked while the callee "
