@@ -712,11 +712,11 @@ FEATURE_GROUPS = [
     ]),
 ]
 
-# Head-to-head: rows where Draconyx ships today, and the laws row, whose Draconyx cell is 'spec' (in the spec, not
-# built), as its reason's pill. Cells verified per language (2026-11-16; the laws and hot swap rows 2026-12-21).
+# Head-to-head: what each language has, built or not (Filippo, 2026-12-21: only the reasons' pills show build state).
+# Cells verified per language (2026-11-16; the laws, hot swap and test-cache rows 2026-12-21).
 VERSUS_LANGS = ['Draconyx', 'Python', 'Java', 'Kotlin', 'C#', 'C++', 'Rust', 'Go', 'Swift', 'Zig', 'Elixir', 'Haskell', 'Mojo']
 VERSUS = [
-    ('Laws written in the code, tested on generated values or proven by the build.', ['spec', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part']),
+    ('Laws written in the code, tested on generated values or proven by the build.', ['yes', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part']),
     ('Every error has a code and an explain entry, with JSON repair edits from the compiler itself.', ['yes', 'no', 'part', 'part', 'part', 'part', 'part', 'no', 'part', 'no', 'no', 'part', 'no']),
     ("Edits addressed by definition name, type-checked before they're written.", ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
     ("A running program changed with no restart, types and concepts included, by the language's own toolchain.", ['yes', 'part', 'part', 'part', 'part', 'part', 'part', 'no', 'part', 'no', 'yes', 'part', 'no']),
@@ -726,7 +726,7 @@ VERSUS = [
     ('Mutation and moves spelled in the argument list of every call.', ['yes', 'no', 'no', 'no', 'part', 'part', 'part', 'no', 'part', 'part', 'no', 'no', 'part']),
     ('Missing and redundant match arms both rejected, on every match.', ['yes', 'no', 'part', 'part', 'part', 'part', 'part', 'no', 'part', 'yes', 'no', 'part', 'no']),
     ('Deterministic agent protocol: same source tree, byte-identical answers.', ['yes', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no', 'no']),
-    ('Test verdicts kept under a hash of the code they reach, so an edit re-runs only the tests that reach it.', ['spec', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part']),
+    ('Test verdicts kept under a hash of the code they reach, so an edit re-runs only the tests that reach it.', ['yes', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part', 'part']),
     ('Ownership and borrows checked at compile time, with no tracing garbage collector and no lifetime annotations.', ['yes', 'no', 'no', 'no', 'no', 'no', 'part', 'no', 'part', 'no', 'no', 'no', 'part']),
 ]
 # The fine print for every "part"/"yes" a competitor gets, so nobody has to take our word for it.

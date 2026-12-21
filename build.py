@@ -296,7 +296,6 @@ table.versus{width:100%;table-layout:fixed;border-collapse:collapse;min-width:@V
 .versus thead .us{background:var(--olive);color:#fff}
 .m{display:inline-grid;place-items:center;width:28px;height:28px;clip-path:var(--pebble);font-weight:900;font-size:15px}
 .m.yes{background:var(--olive);color:#fff}.m.part{background:var(--gap-bg);color:var(--gap)}.m.no{color:var(--muted);opacity:.7}
-.m.spec{background:var(--line);color:var(--muted)}
 .vlegend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0 0;font-size:14px;color:var(--muted)}
 .vlegend span{display:inline-flex;align-items:center;gap:7px}.vlegend .m{width:24px;height:24px;font-size:13px}
 .vnote{margin-top:14px;max-width:90ch}
@@ -476,8 +475,7 @@ def build_html(posts=()):
 
     marks = {"yes": ('<span class="m yes" aria-hidden="true">&#10003;</span>', "built in"),
              "part": ('<span class="m part" aria-hidden="true">&#9680;</span>', "partly or via an add-on"),
-             "no": ('<span class="m no" aria-hidden="true">&#10005;</span>', "no"),
-             "spec": ('<span class="m spec" aria-hidden="true">&sect;</span>', "in the spec, not built yet")}
+             "no": ('<span class="m no" aria-hidden="true">&#10005;</span>', "no")}
     vlegend = ('<p class="vlegend">' + " ".join(f'<span>{m} {e(t)}.</span>' for m, t in marks.values()) + "</p>")
     vhead = "".join(f'<th scope="col"{" class=\"us\"" if i == 0 else ""}>{e(l)}</th>' for i, l in enumerate(C.VERSUS_LANGS))
     vrows = "".join(
@@ -1264,7 +1262,7 @@ def build_md(posts=()):
     lines += [f"{i}. **{t}.** {d}" for i, (t, d) in enumerate(C.LOOP, 1)]
     lines += ["", "## Draconyx vs. the languages your agents write today", "",
               "| Capability | " + " | ".join(C.VERSUS_LANGS) + " |", "|---|" + "---|" * len(C.VERSUS_LANGS)]
-    sym = {"yes": "yes", "part": "partly", "no": "no", "spec": "in the spec"}
+    sym = {"yes": "yes", "part": "partly", "no": "no"}
     lines += ["| " + row + " | " + " | ".join(sym[v] for v in vals) + " |" for row, vals in C.VERSUS]
     lines += ["", "**Why \u201cpartly\u201d:**", ""]
     for l, ns in C.VERSUS_NOTES.items():
