@@ -245,6 +245,77 @@ proof the_gone_title_is_gone(titles: List<String>, gone: String):
         "cites": ["26-agent-interface:95-99", "26-agent-interface:188-196", "26-agent-interface:669-776", "32-agent-conformance:1106-1131", "25-tooling:881"],
     },
     {
+        "id": "hot-swap",
+        "state": "ships",
+        "title": "Change the program while it runs.",
+        "body": [
+            "`drx dev` runs the program and builds it again each time a source is saved. Only the functions that "
+            "changed are compiled, into a patch beside the running program, and switched in: every call finds its "
+            "function in one table, a call already running finishes on the old code, and the next call runs the new. "
+            "The program keeps running with the values it holds. A changed type, a changed concept and a new "
+            "conformance are swapped the same way, and a constant whose code changed is built again at its next read.",
+            "For a model in the generate, check, repair loop, an edit reaches the running program at the next call: no "
+            "restart, no lost state, no rebuild of the world. A change that does not check never reaches it: the "
+            "program keeps the code it has, and `drx dev` prints the errors. A change a patch cannot carry restarts "
+            "the program. The language's own toolchain does it all, on native code, with no virtual machine under the "
+            "program.",
+        ],
+        "ships": "Ships today in `drx dev`. Not built yet: carrying a global whose type changed over to the new type; "
+                 "it starts again from its declared value, and `drx dev` says so. Hot swap is for programs and for "
+                 "Linux modules built outside the kernel's tree, never for code inside it.",
+        "unlike": "Python, Rust and Go restart to run a change: Python's `importlib.reload` leaves existing objects "
+                  "on the old code, and Rust and Go have no swap of their own. Erlang and Elixir swap modules on the "
+                  "BEAM virtual machine, and Smalltalk and Lisp systems redefine code as they run. The JVM swaps "
+                  "method bodies under a debugger, and refuses a change to a class's fields. Native hot reload for "
+                  "C++ and Rust is an add-on, such as Live++ or hot-lib-reloader.",
+        "sample": [
+            ("draconyx", """module main
+
+use std.time.sleep
+use std.time.millis
+
+\"\"\" Gives the shop's discount, in percent.
+
+    -> the discount, in percent
+\"\"\"
+discount() -> Int:
+    5
+
+\"\"\" Gives `price` less the shop's discount.
+
+    * price: the price before the discount, in cents
+    -> the price the customer pays, in cents
+\"\"\"
+price_of(price: Int) -> Int:
+    price - price * discount() / 100
+
+main() -> None:
+    basket = ["Dune", "Emma", "Ulysses"]
+    rounds = 0
+
+    while rounds < 24:
+        print("{len(basket)} books in the basket, each {price_of(100)}.")
+        sleep(duration = millis(count = 250))
+        rounds++
+
+    print("Closed.")""",
+             "A shop that prints the price of each book in its basket, four times a second."),
+            ("shell", """$ drx dev shop
+drx dev: the program started (build 1029 ms, link 475 ms); watching shop
+3 books in the basket, each 95.
+3 books in the basket, each 95.
+
+# the discount changes from 5 to 6, and the file is saved
+drx dev: 1 function(s) swapped in 91 ms (build 62 ms, link 29 ms)
+3 books in the basket, each 94.
+3 books in the basket, each 94.
+Closed.""",
+             "Output of `drx dev` on the shop, trimmed. The program never restarts, the basket stays, and the next "
+             "call gives the new price."),
+        ],
+        "cites": ["24-live-code:1-60", "21-runtime-architecture:84-88", "26-tooling"],
+    },
+    {
         "id": "authority",
         "state": "partial",
         "title": "An unset global is a build error.",
