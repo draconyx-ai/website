@@ -36,7 +36,7 @@ HERO = {
     "subhead": (
         "Python, Rust and Go were designed for a human at a keyboard. Draconyx was designed for the "
         "model in the loop: errors that come back as data, edits addressed by name and checked before they land, "
-        "laws that are checked, not trusted, and every global a function reaches printed in its outline."
+        "laws that check the cases nobody thought of, and every global a function reaches printed in its outline."
     ),
 }
 
@@ -54,8 +54,121 @@ PROBLEM = [
 ]
 PROBLEM_CITES = ["01-vision:71", "01-vision:79", "26-agent-interface:92-141"]
 
-# Each reason: title, body paragraphs, unlike, sample (kind, text, caption), cites, status tag.
+# Each reason: title, body paragraphs (text, or (bold label, text)), an optional table (lead, [(form, meaning)]),
+# unlike, sample (kind, text, caption) or a list of them, cites, status tag.
 REASONS = [
+    {
+        "id": "laws",
+        "state": "specified",
+        "title": "A law checks the cases that nobody thought of.",
+        "body": [
+            "A law is a claim about a function that must hold for every value of its parameters. A test checks the "
+            "cases that someone wrote, and a law checks the cases that nobody thought of.",
+            ("Why.", "A program that builds can still do the wrong thing. A law says what a function must do, in the "
+                     "code itself, and the tool checks it again at every change."),
+            ("How a law is checked.", "The build makes many values of each parameter's type and runs the claim on "
+                                      "them. When one breaks the law, it prints the smallest values that do."),
+            ("How a law is made certain.", "A proof gives the reasons, step by step, and the build checks each step. "
+                                           "Then the law holds for every value, and not only for those that were "
+                                           "tried."),
+            ("From one case to every case.", "A test and an example each speak of one case. A law speaks of every "
+                                             "case, and a proof makes it certain."),
+            ("How.", "`law`, a name, the parameters with their types, and the mode. The body is a claim, true or "
+                     "false: an equation, or `==>` with a condition on its left."),
+            ("The build.", "For a `checked` law it makes values of each type and runs the claim on them. It prints "
+                           "the smallest values that break the law. For a `proven` law it proves the claim with its "
+                           "solver, or it checks a written proof."),
+            ("A proof.", "A proof gives the reasons why a law holds for every value. It is written when the build "
+                         "cannot prove the law alone, and the build checks each line of it. It is `proof`, then the "
+                         "name and the parameters of its law. Each line is something true at its place: a call of a "
+                         "law says that the law holds for those values, and `if` and `match` take the cases one at a "
+                         "time. The build checks that each line follows from the code and from the lines above, and "
+                         "that the law follows at the end. A proof never runs."),
+        ],
+        "table": ("The mode of a law says how far it is checked. The spec has three modes, and three forms for claims "
+                  "that do not hold exactly.", [
+            ("law name(...) checked:", "Tested on values that the build makes from the types of the parameters. It is "
+                                       "the mode when none is written."),
+            ("law name(...) proven:", "Proven for every value, by the solver of the build or by a written proof."),
+            ("law name(...) trust:", "Taken as true, with no check: for a claim that no test can reach, as one about a "
+                                     "device. The package counts each one."),
+            ("law name(...) under ~= tolerance 1e-6:", "For Floats: the two sides of `~=` are about equal, within the "
+                                                       "tolerance."),
+            ("law name under nondeterminism:", "For code that draws random numbers: the two sides are equal on "
+                                               "average, over many runs."),
+            ("law name under nondeterminism pass_rate 0.97:", "For code that asks a model: the claim holds in at least "
+                                                              "97 runs of 100."),
+            ("--target dev", "The target of `drx build`: no solver starts, so an edit is checked fast."),
+            ("--target test", "The target of `drx test`: the tests, the examples and the checked laws run."),
+            ("--target release", "The checked laws must pass, and the solver runs on the proven ones."),
+            ("--target proof", "Every law must be proven: a `checked` law and a `trust` law are refused."),
+        ]),
+        "ships": "Not in the first compiler. Tests and examples are in it. Laws and proofs come later.",
+        "unlike": "Python, Rust and Go state laws like Ord/Hash consistency only in documentation; "
+                  "the compiler never sees them. Property testing is a third-party library (Hypothesis, "
+                  "proptest) or, in Go, stdlib testing/quick and fuzzing, and someone must restate each law as a "
+                  "test by hand.",
+        "sample": [
+            ("draconyx", """module prices
+
+\"\"\" Tells whether the shop can charge `price`: from 0 to 10,000 euros.
+
+    * price: the price checked, in cents
+    -> whether the shop can charge it
+\"\"\"
+price_is_valid(price: Int) -> Bool:
+    price >= 0 and price <= 1000000
+
+\"\"\" A price the shop can charge, in cents. \"\"\"
+type Price extend Int when price_is_valid
+
+\"\"\" Gives `price` with VAT at 4 percent.
+
+    * price: the price without VAT
+    -> the price with VAT, in cents
+\"\"\"
+with_vat(price: Price) -> Int:
+    price + price * 4 / 100
+
+law vat_keeps_the_order(low: Price, high: Price) checked:
+    low <= high ==> (with_vat(low) <= with_vat(high))
+
+law vat_is_one_part_in_25(price: Price) proven:
+    with_vat(price) == price + price / 25
+
+main() -> None:
+    print("{with_vat(1000)}")  // prints: 1040""",
+             "A law, in `prices.ax`: a law takes its values from the types of its parameters; `checked` is tested by "
+             "the build, `proven` is proven for every value."),
+            ("draconyx", """module catalogue
+
+use std.collections.sub_list
+
+\"\"\" Gives `titles` with every `gone` taken out.
+
+    * titles: the titles, in their order
+    * gone: the title taken out
+    -> the titles, with no `gone` left
+\"\"\"
+without(titles: List<String>, gone: String) -> List<String>:
+    for title in titles
+        |> filter(title != gone)
+        |> collect()
+
+law the_gone_title_is_gone(titles: List<String>, gone: String) proven:
+    contains(list = without(titles = titles, gone = gone), item = gone) == false
+
+proof the_gone_title_is_gone(titles: List<String>, gone: String):
+    if len(titles) > 0:
+        shorter = sub_list(list = titles, start = 0, end = len(titles) - 1)
+        the_gone_title_is_gone(titles = shorter, gone = gone)""",
+             "A proof, in `catalogue.ax`. Here a list is a shorter list and one more title. The law holds for the "
+             "shorter list, and the last title stays only when it is not `gone`. No line says how to search: there "
+             "is no `auto` step."),
+        ],
+        "cites": ["14-law-verification:8-38", "14-law-verification:39-111", "14-law-verification:215-255",
+                  "17-proof-sub-language"],
+    },
     {
         "id": "diagnostics",
         "state": "ships",
@@ -218,58 +331,6 @@ summarize(take email: Tainted<String>) -> Prompt:
     prompt(instruction = "Summarize the message.", data = [take email])""",
                    "The `Tainted` email as the instruction is compile error AX1001; kept as data, it is allowed."),
         "cites": ["12-services-di-permissions:599-658"],
-    },
-    {
-        "id": "laws",
-        "state": "specified",
-        "title": "Laws are checked. Not trusted.",
-        "body": [
-            "A law is a claim about a function that must hold for every value of its parameters, written in the code "
-            "beside the function: `law`, a name, the parameters with their types, and a mode. A test checks the cases "
-            "someone wrote; a law checks the cases nobody thought of, and the build checks it again at every change.",
-            "A `checked` law is tried on many values that the build makes from the types of its parameters, and a "
-            "failure prints the smallest values that break it. A `proven` law holds for every value: the build's "
-            "solver proves it, or the build checks a written `proof` step by step. A law marked `trust` is taken as "
-            "true with no check, and the package counts each one. `drx test` runs the checked laws with the tests and "
-            "examples, a release build needs them to pass, and the `proof` target refuses any law that is not proven.",
-        ],
-        "ships": "In the spec, not in the first compiler, whose `drx test` runs tests and examples.",
-        "unlike": "Python, Rust and Go state laws like Ord/Hash consistency only in documentation; "
-                  "the compiler never sees them. Property testing is a third-party library (Hypothesis, "
-                  "proptest) or, in Go, stdlib testing/quick and fuzzing, and someone must restate each law as a "
-                  "test by hand.",
-        "sample": ("draconyx", """module prices
-
-\"\"\" Tells whether the shop can charge `price`: from 0 to 10,000 euros.
-
-    * price: the price checked, in cents
-    -> whether the shop can charge it
-\"\"\"
-price_is_valid(price: Int) -> Bool:
-    price >= 0 and price <= 1000000
-
-\"\"\" A price the shop can charge, in cents. \"\"\"
-type Price extend Int when price_is_valid
-
-\"\"\" Gives `price` with VAT at 4 percent.
-
-    * price: the price without VAT
-    -> the price with VAT, in cents
-\"\"\"
-with_vat(price: Price) -> Int:
-    price + price * 4 / 100
-
-law vat_keeps_the_order(low: Price, high: Price) checked:
-    low <= high ==> (with_vat(low) <= with_vat(high))
-
-law vat_is_one_part_in_25(price: Price) proven:
-    with_vat(price) == price + price / 25
-
-main() -> None:
-    print("{with_vat(1000)}")  // prints: 1040""",
-                   "Two laws about with_vat: the build tries the first on many prices and proves the second for "
-                   "every price."),
-        "cites": ["14-law-verification:8-38", "14-law-verification:39-111", "14-law-verification:215-255"],
     },
     {
         "id": "calls",
@@ -501,7 +562,7 @@ FEATURE_GROUPS = [
     ('Types and algebra', [
         ('Concepts: named, but never declared', "Write the functions and the type satisfies the concept. No impl blocks, and no two modules can give one type two meanings.", 'ships'),
         ('Signatures: arguments by name, not by position', "A signature is a function's name, its parameter names and types, their ownership and its return type. A call names its arguments, so it reads like the declaration, two arguments can't be swapped unnoticed, and functions of one name need no numbered variants.", 'ships'),
-        ('Laws: claims about functions, checked or proven by the build', "A `law` states what a function must do for every value of its parameters, as in `law vat_keeps_the_order(low: Price, high: Price) checked:`. The build tries a `checked` law on many values made from the parameters' types and prints the smallest that break it, proves a `proven` law for every value, and counts each law taken on `trust`.", 'specified'),
+        ('Laws: a claim for every value', "A law is a claim about a function that must hold for every value of its parameters, as in `law vat_keeps_the_order(low: Price, high: Price) checked:`. For a `checked` law the build makes values of each type, runs the claim on them and prints the smallest values that break the law. For a `proven` law it proves the claim with its solver, or it checks a written proof.", 'specified'),
         ('Checked types: a rule the build proves', "A checked type is a base type with a named rule, as in `type Percent extend Int when percent_is_valid`. The build proves the rule wherever a value enters the type and refuses an assignment the code does not prove; an `if` that checks the rule proves it for the lines after it. Only raw memory the program trusts is checked while it runs.", 'ships'),
         ('Dispatch on what a type can do', 'Write one function with an arm for each concept. The compiler picks the arm by the functions a type has, and checks that the arms cover every type the function takes.', 'ships'),
         ('Generics that infer the hard parts', 'Variance and const-generic shapes are worked out by the compiler, not annotated by the model.', 'ships'),

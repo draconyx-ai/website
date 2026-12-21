@@ -267,12 +267,12 @@ the rule, so the build asks for the check. The check runs while
 the program runs, on each name cleaned, and it is the same `safe_name_is_valid` that guards every other `SafeName`.
 
 The type keeps the cleaner from making a bad name; the law says what a good cleaner does. Whatever safe name goes in
-comes out unchanged. `drx test` tries a `checked` law on names it makes from the type of its parameter and prints the
-smallest that breaks it: with `len(kept) < 31` in the loop, this one breaks on a name of 32 letters. Written `proven`,
-it must be proved for every name, or a release build fails. Either way it tests `safe_name_is_valid` itself, the rule
-that guards the program: a rule that let a space through would hand the law a name with a space, the cleaner would
-drop it, and the law would fail. Laws are part of the language, not of its first compiler, which runs tests and
-examples.
+comes out unchanged. A law checks the cases that nobody thought of: for a `checked` law the build makes values of
+each type and runs the claim on them, and it prints the smallest values that break the law. With `len(kept) < 31` in
+the loop, this one breaks on a name of 32 letters. For a `proven` law the build proves the claim with its solver, or
+it checks a written proof. Either way it tests `safe_name_is_valid` itself, the rule that guards the program: a rule
+that let a space through would hand the law a name with a space, the cleaner would drop it, and the law would fail.
+Laws are not in the first compiler: tests and examples are in it, and laws and proofs come later.
 
 ## How other languages handle it
 
@@ -397,8 +397,8 @@ what the cleaner makes.
 
 **The rule itself is tested.** A check is only as good as its rule, and a rule that is always true lets everything
 through. A rule is pure code, so a law can put it to work: `a_safe_name_is_kept` holds only if every name the rule
-lets in comes out of `clean_name` unchanged, and `drx test` tries it on generated names and prints the smallest that
-breaks it. Written `proven`, the law must be proved for every name, or a release build fails. The guard that keeps
+lets in comes out of `clean_name` unchanged, and the build runs it on many names and prints the smallest that break
+it. A proof makes it certain, for every name. The guard that keeps
 outside text out is held to the same evidence as the rest of the program.
 
 Draconyx did not invent the parts: Perl's checked untaint, taint in a type checker from CQual and the Checker

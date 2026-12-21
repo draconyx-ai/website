@@ -210,6 +210,22 @@ def md(text):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", e(text))
 
 
+def para_html(p):
+    """A reason's paragraph: text, or (label, text), whose label is set in bold, as the cheat sheet sets its own."""
+    return f"<b>{e(p[0])}</b> {md(p[1])}" if isinstance(p, tuple) else md(p)
+
+
+def para_text(p):
+    """A reason's paragraph as Markdown text: its label, if any, in bold."""
+    return f"**{p[0]}** {p[1]}" if isinstance(p, tuple) else p
+
+
+def samples(r):
+    """A reason's samples, (kind, code, caption) each: none, one, or a list of them."""
+    s = r["sample"]
+    return [] if not s else s if isinstance(s, list) else [s]
+
+
 def cites_html(cites):
     return ('<details class="cites"><summary>Spec references</summary><p>'
             + ", ".join(f"<code>{e(c)}</code>" for c in cites) + "</p></details>")
@@ -305,6 +321,9 @@ h3{font-size:clamp(23px,2.7vw,30px);margin:14px 0 12px}
 .rbody{max-width:76ch}.reason p{margin:0 0 14px}
 .ships-line{font-size:15px;background:var(--chip);clip-path:var(--cut-s);padding:10px 14px}
 .unlike{font-size:15px;color:var(--muted);border-left:3px solid var(--ember2);padding-left:14px}.unlike b{color:var(--fg)}
+.rtable{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:15px;margin:0 0 16px}
+.rtable th,.rtable td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-top:1px solid var(--line)}
+.rtable th{font-weight:400;white-space:nowrap}.rtable code{background:var(--chip);padding:1px 5px;border-radius:5px}
 .reason p code,dd code,.prose code{background:var(--chip);padding:1px 5px;border-radius:5px}.ships-line code{background:var(--card)}
 figure{margin:18px 0 0;min-width:0}
 pre{margin:0;background:var(--code-bg);color:var(--code-fg);clip-path:var(--cut2);padding:18px 20px;overflow-x:auto;
@@ -437,13 +456,16 @@ def build_html(posts=()):
         pill = {"ships": '<span class="pill ships">Ships today</span>',
                 "partial": '<span class="pill gaps">Ships, with gaps</span>',
                 "specified": '<span class="pill spec">In the spec</span>'}[r["state"]]
-        body = "".join(f"<p>{md(p)}</p>" for p in r["body"])
-        fig = ""
-        if r["sample"]:
-            kind, code, cap = r["sample"]
-            fig = (f'<figure><pre tabindex="0" role="region" aria-label="{e(r["title"])}: example"><code>'
-                   f'{drx_report(code) if kind == "drx" else highlight(kind, code)}</code></pre>'
-                   f'<figcaption>{e(cap)}</figcaption></figure>')
+        body = "".join(f"<p>{para_html(p)}</p>" for p in r["body"])
+        if r.get("table"):
+            lead, rows = r["table"]
+            body += (f'<p>{md(lead)}</p><table class="rtable"><tbody>'
+                     + "".join(f"<tr><th scope=\"row\"><code>{e(k)}</code></th><td>{md(v)}</td></tr>" for k, v in rows)
+                     + "</tbody></table>")
+        fig = "".join(
+            f'<figure><pre tabindex="0" role="region" aria-label="{e(r["title"])}: example"><code>'
+            f'{drx_report(code) if kind == "drx" else highlight(kind, code)}</code></pre>'
+            f'<figcaption>{md(cap)}</figcaption></figure>' for kind, code, cap in samples(r))
         reasons.append(
             f'<article class="reason" id="{r["id"]}"><div class="rhead"><span class="num">{i:02d}</span>{pill}</div>'
             f'<h3>{e(r["title"])}</h3><div class="rbody">{body}<p class="ships-line">{md(r["ships"])}</p>'
@@ -474,7 +496,7 @@ def build_html(posts=()):
     spec = f'<a class="btn" href="{e(C.SPEC_PDF)}">Read the spec (PDF)</a>' if C.SPEC_PDF else ""
 
     description = ("Draconyx is a programming language designed for AI coding agents. Its compiler gives structured "
-                   "diagnostics with edits, and the laws in its code are checked, not trusted.")
+                   "diagnostics with edits, and its laws check the cases that nobody thought of.")
     return head(TITLE, description, "/", SITE_NAME, f"{C.HERO['headline']} A programming language designed for its AI author.",
                 verify=True, css=HOME_BLOG_CSS if posts else "", extra=structured_data(description)) + topbar("/") + f"""<main id="main">
 <div class="hero"><div class="wrap">
@@ -1243,10 +1265,12 @@ def build_md(posts=()):
         lines += [f"- **{l}:** " + " ".join(ns)]
     lines += ["", "## Nine unfair advantages", "", MECH_LEDE, ""]
     for i, r in enumerate(C.REASONS, 1):
-        lines += [f"### {i}. {r['title']}", ""] + [p + "\n" for p in r["body"]]
+        lines += [f"### {i}. {r['title']}", ""] + [para_text(p) + "\n" for p in r["body"]]
+        if r.get("table"):
+            lead, rows = r["table"]
+            lines += [lead, ""] + [f"- `{k}`: {v}" for k, v in rows] + [""]
         lines += [f"**Status:** {r['ships']}", "", f"**Elsewhere:** {r['unlike']}", ""]
-        if r["sample"]:
-            kind, code, cap = r["sample"]
+        for kind, code, cap in samples(r):
             lang = {"draconyx": "", "json": "json", "shell": "sh", "drx": "text"}[kind]
             lines += [f"```{lang}", code, "```", f"_{cap}_", ""]
         lines += [f"Spec references: {', '.join(r['cites'])}", ""]
@@ -1296,7 +1320,7 @@ def build_llms(posts=()):
            f"Status as of {C.AS_OF}: " + " ".join(f"{k}: {v}" for k, v in C.STATUS), "",
            "## Mechanisms", ""]
     for r in C.REASONS:
-        out.append(f"- [{r['title']}]({SITE}/#{r['id']}): {r['body'][0]} Status: {r['ships']} "
+        out.append(f"- [{r['title']}]({SITE}/#{r['id']}): {para_text(r['body'][0])} Status: {r['ships']} "
                    f"Spec references: {', '.join(r['cites'])}")
     names = {"ships": "ships", "partial": "partly built", "specified": "in the spec"}
     out += ["", "## Language", ""]

@@ -180,8 +180,10 @@ leaves no switch that removes it from the program that flies.
 ## Laws: the reason becomes a claim the tools check
 
 What Eiffel writes as a precondition or a class invariant is, in Draconyx, a checked type like `Signed16`. A law is
-a third thing: a claim about calls, which the tools check before the program runs, on inputs drawn from its types
-every time the tests run, or for every input when the solver proves it.
+a third thing: a claim about a function that must hold for every value of its parameters. A test checks the cases
+that someone wrote, and a law checks the cases that nobody thought of. The build makes many values of each
+parameter's type and runs the claim on them, and when one breaks the law, it prints the smallest values that do; a
+proof makes a law certain, for every value.
 
 The checked type refuses the unprotected conversion. Laws go after the reason the conversion was thought safe, the
 sentence in the justification document that the bias always fits. They add four things.
@@ -275,7 +277,7 @@ Witness violation: word_of, example at line 40
 The word stops at 32767 where the bias needs 120000 steps, and the report names the constant to look at. A generated
 bias that breaks Law 1 gives a report of the same shape: the law's name, the bias, made as small as the run can, and
 the two sides. If Law 2 were false, say with a wrong limit in `word_of`, the release build would stop with the count
-that breaks it. Laws are part of the language, not of its first compiler, which runs the example but not the laws.
+that breaks it. Laws are not in the first compiler: tests and examples are in it, and laws and proofs come later.
 
 ### Where laws do not help
 
