@@ -222,10 +222,10 @@ For data that really is one thing, such as a row to store, `validate` takes a ty
 types in the same way, and reports its problems in field order. No field is read through a `Tainted`: a record from
 outside is validated whole first.
 
-## Cleaning the text
+## Cleaning the text, and a law about it
 
 Sometimes a program would rather clean a name than refuse it: keep the lowercase letters, drop the rest. The
-cleaner is shown here on plain text, and what it gives is a `SafeName`:
+cleaner is shown here on plain text. What it gives is a `SafeName`, and a law states what it is for:
 
 ```draconyx
 """ Keeps the first 32 lowercase letters of `text`, falling back to "guest" if none.
@@ -254,6 +254,13 @@ checked_name(take text: String) -> SafeName:
 
     name: SafeName = text
     name
+
+""" A name that is already safe comes out of the cleaner as it went in.
+
+    * name: a safe name, cleaned again
+"""
+law a_safe_name_is_kept(name: SafeName) checked:
+    clean_name(name) == name
 ```
 
 The type checks the cleaner. `clean_name` gives a `SafeName`, so every value it gives must be proven: `"guest"` is
@@ -262,6 +269,14 @@ written in the program, so the build checks it against the rule, and `name: Safe
 nothing but lowercase letters: a value enters a checked type as a literal that keeps the rule or after a check of
 the rule, so the build asks for the check. The check runs while
 the program runs, on each name cleaned, and it is the same `safe_name_is_valid` that guards every other `SafeName`.
+
+The type keeps the cleaner from making a bad name; the law says what a good cleaner does. Whatever safe name goes in
+comes out unchanged. `drx test` tries a `checked` law on names it makes from the type of its parameter and prints the
+smallest that breaks it: with `len(kept) < 31` in the loop, this one breaks on a name of 32 letters. Written `proven`,
+it must be proved for every name, or a release build fails. Either way it tests `safe_name_is_valid` itself, the rule
+that guards the program: a rule that let a space through would hand the law a name with a space, the cleaner would
+drop it, and the law would fail. Laws are part of the language, not of its first compiler, which runs tests and
+examples.
 
 ## How other languages handle it
 
@@ -345,7 +360,7 @@ with no check at all, and Ruby 2.7 switched taint tracking off.
 
 ## Why Draconyx does it better
 
-Each part of this post showed one piece: the three steps, the form and the cleaner. Together they give Draconyx what
+Each part of this post showed one piece: the three steps, the form, the cleaner and its law. Together they give Draconyx what
 none of the approaches above has in one place.
 
 **Untrusted text is marked where it arrives.** A completion, a console read, a network read, the command line, a
@@ -383,6 +398,12 @@ got two fields wrong hears about both, and each message is the doc already writt
 value it gives is proven: a literal that keeps the rule, or a value after a check of it. `clean_name` cannot hand out
 a name that breaks `safe_name_is_valid`, whatever its loop does, because the rule that guards the input also guards
 what the cleaner makes.
+
+**The rule itself is tested.** A check is only as good as its rule, and a rule that is always true lets everything
+through. A rule is pure code, so a law can put it to work: `a_safe_name_is_kept` holds only if every name the rule
+lets in comes out of `clean_name` unchanged, and `drx test` tries it on generated names and prints the smallest that
+breaks it. Written `proven`, the law must be proved for every name, or a release build fails. The guard that keeps
+outside text out is held to the same evidence as the rest of the program.
 
 Draconyx did not invent the parts: Perl's checked untaint, taint in a type checker from CQual and the Checker
 Framework, Ada's subtype predicates and Ecto's whole-form check all came first. What Draconyx adds is all of them in
