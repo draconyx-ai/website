@@ -675,7 +675,7 @@ FEATURE_GROUPS = [
         ('Calling itself unchanged is a build error', "A function that calls itself with its parameters unchanged, by its name or through its operator (`left - right` inside `sub`), is a build error on any path, even when another path ends. Recursion with changed values is allowed. Rust, Swift and Clang (with `-Wall`) warn only when every path calls itself; Java never warns.", 'ships'),
     ]),
     ('Memory and ownership', [
-        ('Ownership spelled at both ends', 'Every handover at a call is written where the value is given and again where it is taken, so a model never has to guess who owns what.', 'partial'),
+        ('Ownership spelled at both ends', 'Every handover at a call is written where the value is given and again where it is taken, so a model never has to guess who owns what.', 'ships'),
         ('Borrow checking with zero lifetime syntax', "Rust-grade memory safety without a single `'a`: you never write a lifetime, and the compiler works out every one.", 'ships'),
         ('Views inferred, not annotated', 'Put a borrow in a type with fields and the type becomes a safe view on its own: no keyword, no lifetime parameter.', 'ships'),
         ('No garbage collector, deterministic drops', 'No tracing GC and no pauses: each value is freed the moment its last owner lets go.', 'partial'),
