@@ -43,6 +43,54 @@ HERO = {
     ),
 }
 
+# The headings and examples follow the introduction to the specification.
+# The feature cards farther down the page track implementation status.
+PRINCIPLES_TITLE = "Twelve design principles"
+PRINCIPLES_INTRO = (
+    "These examples follow the language specification. The implementation notes below describe "
+    f"the compiler as of {AS_OF}."
+)
+PRINCIPLES = [
+    ("Ownership without explicit lifetime annotations.",
+     "`take shelf` transfers ownership. `borrow shelf` lets a function change the shelf. "
+     "The compiler works out how long the loan lasts."),
+    ("Generics without classes.",
+     "For an `Album<S, C>`, `seconds_of` adds up the playing time of the tracks. "
+     "It requires `where S is Playable`. The cover type `C` can be anything."),
+    ("Dependency discovery without dependency lists.",
+     "`stamp` calls `info`, which writes to `$logger`. The compiler shows `uses $logger` in the outline "
+     "of `stamp`. Both signatures stay unchanged."),
+    ("Reflection without a separate metaprogramming language.",
+     "Pass the type `Book` to `fields_of`. A Draconyx function can read each field's name and type "
+     "without creating a book."),
+    ("Commands without compiler-specific extensions.",
+     "A library can define `/log` with an ordinary function. Put `/log` in the documentation of "
+     "`sell` to log when each call starts and returns."),
+    ("Concurrency without explicit `async` and `await`.",
+     "While a task waits for a message in `recv`, its worker can run another task. "
+     "The runtime resumes the waiting task where it left off."),
+    ("Laws and proofs integrated into ordinary programming.",
+     "The function `without` removes a number from a list. A `law` states that no copy remains. "
+     "The same module contains the `proof`."),
+    ("Language extensions with `comptime`, using the same programming language, without a meta language or macros.",
+     "You write `finders_of` in Draconyx. The call `comptime finders_of(Book)` generates "
+     "a `find` overload for each field of `Book`."),
+    ("Absence without null or wrapper types.",
+     "The `?` in `get?` says the lookup can return `None`. If the shop has no entry for apples, "
+     '`get?(map = stock, key = "apple") ?? 0` gives zero.'),
+    ("Failure handled at the call, without exceptions.",
+     '`number_of("twelve")` fails with `NotANumber`. Handle it in a `match` or pass it up with '
+     "`^number_of(text)`. A default of `?? 0` cannot hide a failure."),
+    ("Hot swap without restarting the program.",
+     "With `drx run --live .`, the ledger can switch to a new `post_entry` between messages and keep its balance. "
+     "If the layout of its state changes and nothing leads from the old layout to the new one, "
+     "the old code and state stay in use."),
+    ("Fast checks for AI and human programmers.",
+     "After an edit to `inventory.reprice`, the compiler rechecks affected definitions. An agent can ask "
+     "`verify` to rerun affected tests and executable laws. It reads the same diagnostics as the programmer."),
+]
+PRINCIPLES_CITES = ["02-introduction:27-116"]
+
 PROBLEM = [
     "Models now write code by the million lines, and they don't work like people. In the spec's words, a "
     "language model does not read documentation and then write correct code: it generates, observes and "

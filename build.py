@@ -418,6 +418,16 @@ CSS = (CSS.replace("@VMIN_MID@", str(180 + VCOL * len(C.VERSUS_LANGS)))
           .replace("@VMIN_PHONE@", str(150 + VCOL * len(C.VERSUS_LANGS))))
 
 
+PRINCIPLES_CSS = """
+.principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin:28px 0 0;padding:0;list-style:decimal-leading-zero}
+.principles li{margin-left:2.3rem;padding:18px 0 22px .4rem;border-top:1px solid var(--line)}
+.principles li::marker{font:700 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--olive)}
+.principles h3{font-size:clamp(20px,2vw,23px);line-height:1.2;margin:0 0 8px;text-wrap:balance}
+.principles p{color:var(--muted);margin:0;font-size:16px;text-wrap:pretty}
+.principles p code{display:inline-block;max-width:100%;overflow-wrap:anywhere;background:var(--chip);padding:1px 5px;border-radius:5px;color:var(--fg);line-height:1.25}
+@media (max-width:820px){.principles{grid-template-columns:minmax(0,1fr)}}
+"""
+
 # The home page's blog section (latest_posts()): its own few lines of CSS, passed to head() for the home page only, so
 # the other pages do not change. The cards are the blog index's (.entry), with the title one level down (h3).
 HOME_POSTS = 3
@@ -494,6 +504,8 @@ def build_html(posts=()):
             f'<div class="fcard">{status_pill[st]}<b>{md(n)}</b><p>{md(pt)}</p></div>' for n, pt, st in items)
         + "</div></div>" for g, items in C.FEATURE_GROUPS)
     stats = "".join(f"<li><b>{e(n)}</b><span>{e(t)}</span></li>" for n, t in C.STATS)
+    principles = "".join(f"<li><h3>{md(title)}</h3><p>{md(example)}</p></li>"
+                         for title, example in C.PRINCIPLES)
     loop = "".join(f'<li><i class="n" aria-hidden="true">{i}</i><b>{e(t)}</b><span>{e(d)}</span>'
                    + ('<i class="arr" aria-hidden="true"></i>' if i < len(C.LOOP) else "") + "</li>"
                    for i, (t, d) in enumerate(C.LOOP, 1))
@@ -503,16 +515,25 @@ def build_html(posts=()):
     description = ("Draconyx is a programming language designed for AI coding agents. Its compiler gives structured "
                    "diagnostics with edits, and its laws check the cases that nobody thought of.")
     return head(TITLE, description, "/", SITE_NAME, f"{C.HERO['headline']} A programming language designed for its AI author.",
-                verify=True, css=HOME_BLOG_CSS if posts else "", extra=structured_data(description)) + topbar("/") + f"""<main id="main">
+                verify=True, css=PRINCIPLES_CSS + (HOME_BLOG_CSS if posts else ""),
+                extra=structured_data(description)) + topbar("/") + f"""<main id="main">
 <div class="hero"><div class="wrap">
 <img class="logo" src="/assets/logo-1200.webp" srcset="/assets/logo-640.webp 640w, /assets/logo-1200.webp 1200w" sizes="(max-width:760px) 100vw, 720px" width="1200" height="800" alt="Draconyx: a dinosaur mascot above the Draconyx wordmark.">
 <p class="eyebrow">{e(C.HERO['eyebrow'])}</p>
 <h1>{e(C.HERO['h1'])}</h1>
 <p class="sub">{e(C.HERO['subhead'])}</p>
-<div class="btns"><a class="btn primary" href="#versus">See it beat the rest</a>{spec}<a class="btn" href="#updates">Get launch updates</a><a class="btn" href="/llms.txt">For AI agents: llms.txt</a></div>
+<div class="btns"><a class="btn primary" href="#versus">See it beat the rest</a><a class="btn" href="#principles">{e(C.PRINCIPLES_TITLE)}</a>{spec}<a class="btn" href="#updates">Get launch updates</a><a class="btn" href="/llms.txt">For AI agents: llms.txt</a></div>
 </div></div>
 
 <div class="stats" aria-label="Project in numbers"><ul>{stats}</ul></div>
+
+<section id="principles" aria-labelledby="principles-title"><div class="wrap">
+<p class="kicker">The language</p>
+<h2 id="principles-title">{e(C.PRINCIPLES_TITLE)}</h2>
+<p class="lede">{e(C.PRINCIPLES_INTRO)}</p>
+<ol class="principles">{principles}</ol>
+{cites_html(C.PRINCIPLES_CITES)}
+</div></section>
 
 <section id="problem"><div class="wrap prose">
 <p class="kicker">The problem</p>
@@ -1256,8 +1277,15 @@ def build_not_found_html():
 """ + footer(None)
 
 
+def principles_md():
+    return [f"## {C.PRINCIPLES_TITLE}", "", C.PRINCIPLES_INTRO, "",
+            *(f"{i}. **{title}** {example}" for i, (title, example) in enumerate(C.PRINCIPLES, 1)),
+            "", f"Spec references: {', '.join(C.PRINCIPLES_CITES)}", ""]
+
+
 def build_md(posts=()):
     lines = ["# Draconyx", "", f"> {C.HERO['headline']} {C.HERO['subhead']}", "",
+             *principles_md(),
              "## Every other language was built for humans", ""]
     lines += [p + "\n" for p in C.PROBLEM]
     lines += [f"Spec references: {', '.join(C.PROBLEM_CITES)}", "", "## Built for generate, check, repair", ""]
@@ -1324,7 +1352,7 @@ def build_llms(posts=()):
            f"In development: a {C.STATS[0][0]}-page specification and a working compiler, "
            "public at the first release. Each mechanism below says whether it ships, is partly built or is in the spec.", "",
            f"Status as of {C.AS_OF}: " + " ".join(f"{k}: {v}" for k, v in C.STATUS), "",
-           "## Mechanisms", ""]
+           *principles_md(), "## Mechanisms", ""]
     for r in C.REASONS:
         out.append(f"- [{r['title']}]({SITE}/#{r['id']}): {para_text(r['body'][0])} Status: {r['ships']} "
                    f"Spec references: {', '.join(r['cites'])}")
