@@ -44,11 +44,9 @@ HERO = {
 }
 
 # The headings and examples follow the introduction to the specification.
-# The feature cards farther down the page track implementation status.
 PRINCIPLES_TITLE = "Twelve design principles"
 PRINCIPLES_INTRO = (
-    "These examples follow the language specification. The implementation notes below describe "
-    f"the compiler as of {AS_OF}."
+    "These examples follow the language specification."
 )
 PRINCIPLES = [
     ("Ownership without explicit lifetime annotations.",
@@ -299,71 +297,38 @@ proof the_gone_title_is_gone(titles: List<String>, gone: String):
         "state": "ships",
         "title": "Change the program while it runs.",
         "body": [
-            "`drx dev` runs the program and builds it again each time a source is saved. Only the functions that "
-            "changed are compiled, into a patch beside the running program, and switched in: every call finds its "
-            "function in one table, a call already running finishes on the old code, and the next call runs the new. "
-            "The program keeps running with the values it holds. A changed type, a changed concept and a new "
-            "conformance are swapped the same way, and a constant whose code changed is built again at its next read.",
-            "For a model in the generate, check, repair loop, an edit reaches the running program at the next call: no "
-            "restart, no lost state, no rebuild of the world. A change that does not check never reaches it: the "
-            "program keeps the code it has, and `drx dev` prints the errors. A change a patch cannot carry restarts "
-            "the program. The language's own toolchain does it all, on native code, with no virtual machine under the "
-            "program.",
+            "`drx run --live .` starts the program and watches the project. When you save a file, it checks the edit and "
+            "builds what changed. A safe update goes live, and an invalid edit leaves the previous version running. A "
+            "call that is already running ends with the old code, and the next call runs the new.",
+            "An actor takes its new code between two messages. When its state keeps its fields, the actor keeps its "
+            "state, and you write nothing. When the state changes, `migrate`, in the actor, builds the new state from "
+            "the old one. With no way from the old layout to the new one, the old code and state stay in use.",
+            "Some programs must not stop, not even for a fix: a server has its clients connected, and its actors hold "
+            "their state. For a model that generates, checks and repairs, each safe edit reaches the program with "
+            "everything it holds still in place.",
         ],
-        "ships": "Ships today in `drx dev`. Not built yet: carrying a global whose type changed over to the new type; "
-                 "it starts again from its declared value, and `drx dev` says so. Hot swap is for programs and for "
-                 "Linux modules built outside the kernel's tree, never for code inside it.",
+        "ships": "A change to a function, a type, a concept or a whole module reaches the running program in under one "
+                 "second, with no restart.",
         "unlike": "Python, Rust and Go restart to run a change: Python's `importlib.reload` leaves existing objects "
                   "on the old code, and Rust and Go have no swap of their own. Erlang and Elixir swap modules on the "
                   "BEAM virtual machine, and Smalltalk and Lisp systems redefine code as they run. The JVM swaps "
                   "method bodies under a debugger, and refuses a change to a class's fields. Native hot reload for "
                   "C++ and Rust is an add-on, such as Live++ or hot-lib-reloader.",
-        "sample": [
-            ("draconyx", """module main
+        "sample": ("draconyx", """// The program runs with `drx run --live .`, and this version is saved.
+actor Accumulator:
+    state:
+        total: I64
+        count: I64 // a field added in this version
 
-use std.time.sleep
-use std.time.millis
+    migrate(take old: prev.State) -> State: // runs once, when the code is swapped
+        State(total = old.total, count = 0)
 
-\"\"\" Gives the shop's discount, in percent.
-
-    -> the discount, in percent
-\"\"\"
-discount() -> Int:
-    5
-
-\"\"\" Gives `price` less the shop's discount.
-
-    * price: the price before the discount, in cents
-    -> the price the customer pays, in cents
-\"\"\"
-price_of(price: Int) -> Int:
-    price - price * discount() / 100
-
-main() -> None:
-    basket = ["Dune", "Emma", "Ulysses"]
-    rounds = 0
-
-    while rounds < 24:
-        print("{len(basket)} books in the basket, each {price_of(100)}.")
-        sleep(duration = millis(count = 250))
-        rounds++
-
-    print("Closed.")""",
-             "A shop that prints the price of each book in its basket, four times a second."),
-            ("shell", """$ drx dev shop
-drx dev: the program started (build 1029 ms, link 475 ms); watching shop
-3 books in the basket, each 95.
-3 books in the basket, each 95.
-
-# the discount changes from 5 to 6, and the file is saved
-drx dev: 1 function(s) swapped in 91 ms (build 62 ms, link 29 ms)
-3 books in the basket, each 94.
-3 books in the basket, each 94.
-Closed.""",
-             "Output of `drx dev` on the shop, trimmed. The program never restarts, the basket stays, and the next "
-             "call gives the new price."),
-        ],
-        "cites": ["24-live-code:1-60", "21-runtime-architecture:84-88", "26-tooling"],
+    on Add(amount: I64):
+        .total += amount
+        .count++""",
+                   "The new version of `Accumulator` adds a field, `count`. `migrate` keeps the total and starts the "
+                   "count at 0."),
+        "cites": ["24-live-code:10-113", "02-introduction:27-116"],
     },
     {
         "id": "authority",
@@ -736,7 +701,7 @@ FEATURE_GROUPS = [
         ('Remote values that cannot hide the network', 'In Draconyx a network call never looks like a local call: `remote` is in the type, and reading a remote value as if it were local is a compile error.', 'ships'),
         ('Bundled distributed runtime', "Cluster membership and failure detection are in the standard library: a program starts its node with `init(discovery = ...)`, given the discovery it chooses, such as `LanMulticast(port = 7946)`, a DNS name, a list of seeds or one it writes, and CRDTs are ordinary types: no ZooKeeper, no Consul, no sidecar.", 'partial'),
         ('Raft consensus as an ordinary type', '`Replicated<T, n>` keeps a value on a quorum of `n` nodes with linearizable reads and writes, inside the program: no external coordinator.', 'specified'),
-        ('Hot swap: change a running program, with no restart', "`drx dev` runs the program and builds it again at each saved change. The functions that changed are compiled beside the running program and switched in: a call already running finishes on the old code, and the next call runs the new. A changed type, a changed concept and a new conformance are swapped the same way, and a change a swap cannot carry restarts the program. Hot swap is for programs and for Linux modules built outside the kernel's tree, never for code inside it.", 'ships'),
+        ('Hot swap: change a running program, with no restart', "`drx run --live .` watches the project while the program runs. Save a file, and a safe edit goes live with no restart: an actor takes its new code between two messages and keeps its state, and `migrate` builds the new state when its fields change. An invalid edit leaves the previous version running.", 'ships'),
         ('Native binaries', "`drx build` produces a native executable through the compiler's own LLVM back end, written in Draconyx. It is the one back end the spec names: `dev` and `test` builds run it without LLVM's optimizer, `release` and `proof` with it.", 'ships'),
         ('An LLVM back end written in Draconyx', 'A code generator written in the language itself that lowers checked programs to LLVM, so that the compiler can build itself, and every program, with no Rust inside.', 'ships'),
         ('Unikernel and WebAssembly targets', 'The same source targets a unikernel that needs no OS underneath, or a WebAssembly module.', 'specified'),
